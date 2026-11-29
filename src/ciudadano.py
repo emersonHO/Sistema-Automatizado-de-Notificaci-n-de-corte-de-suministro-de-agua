@@ -29,8 +29,8 @@ logger = logging.getLogger(__name__)
 
 
 MENSAJE_GENERICO = (
-    "Si el correo es válido, recibirás un mensaje con el siguiente paso. "
-    "Revisa también la carpeta de no deseados."
+    "Si el correo está registrado, te llega un mensaje con el siguiente paso. "
+    "Revisa también no deseados."
 )
 
 
@@ -78,7 +78,7 @@ def registrar_publico(
     conexion,
 ) -> dict:
     if not consentimiento:
-        raise ValueError("Debes aceptar el aviso de privacidad y el envío de avisos.")
+        raise ValueError("Marca la casilla de privacidad para continuar.")
     correo = (correo or "").strip().lower()
     try:
         correo = validate_email(correo, check_deliverability=False).normalized
@@ -86,7 +86,7 @@ def registrar_publico(
         raise ValueError("Correo electrónico no válido.") from error
     if not zonas:
         raise ValueError(
-            "Indica al menos un sector, un área de interés, o marca «avisos de todo el distrito»."
+            "Elige al menos un sector o un área, o marca avisos de todo el distrito."
         )
 
     with conexion.cursor(row_factory=dict_row) as cursor:
@@ -534,48 +534,9 @@ def quitar_suscripcion(usuario_id: int, suscripcion_id: int, conexion) -> None:
 
 
 def cortes_de_interes(usuario_id: int, conexion, limite: int = 80) -> dict:
-    from src.correspondencia import coincidencia_notificable, evaluar_par
-    from src.suscripciones import suscripciones_activas
+    from src.informe import armar_informe
 
-    prefs = [s for s in suscripciones_activas(conexion) if s["usuario_id"] == usuario_id]
-    with conexion.cursor(row_factory=dict_row) as cursor:
-        cursor.execute(
-            """
-            SELECT id, municipalidad, areas_afectadas, infor_web, tipo_incid, estado,
-                   causa, fec_deteccion, fec_estimada, cod_incidencia, datos,
-                   sectores_detectados
-            FROM interrupciones
-            WHERE ambito_lima IS TRUE
-            ORDER BY COALESCE(actualizado_en_fuente, fec_deteccion) DESC NULLS LAST
-            LIMIT 800
-            """
-        )
-        filas = list(cursor.fetchall())
-    coincidentes = []
-    for fila in filas:
-        registro = dict(fila.get("datos") or {})
-        registro.update({k: fila[k] for k in fila if k != "datos"})
-        for sus in prefs:
-            zona = {
-                "id": sus["zona_id"],
-                "tipo": sus["tipo"],
-                "nombre": sus["nombre"],
-                "nombre_normalizado": sus["nombre_normalizado"],
-                "distrito_padre": sus["distrito_padre"],
-                "ambito_lima": sus["ambito_lima"],
-            }
-            resultado = evaluar_par(registro, zona)
-            if coincidencia_notificable(resultado):
-                coincidentes.append({**registro, "coincidencia": resultado, "zona": sus["nombre"]})
-                break
-        if len(coincidentes) >= limite:
-            break
-    return {
-        "zonas": prefs,
-        "filas": coincidentes,
-        "total": len(coincidentes),
-        "sin_cortes": len(coincidentes) == 0,
-    }
+    return armar_informe(usuario_id, conexion, limite=limite)
 
 
 def enviar_informe_ahora(usuario_id: int, conexion, *, minutos_espera: int = 15) -> dict:
@@ -596,7 +557,7 @@ def enviar_informe_ahora(usuario_id: int, conexion, *, minutos_espera: int = 15)
         )
         usuario = cursor.fetchone()
     if not usuario or not usuario["activo"] or not usuario["correo_confirmado"]:
-        raise ValueError("La cuenta no está activa o confirmada.")
+        raise ValueError("La cuenta no está activa o el correo aún no se confirmó.")
     ultimo = usuario.get("ultimo_informe_manual_en")
     if ultimo:
         if ultimo.tzinfo is None:
@@ -606,10 +567,8 @@ def enviar_informe_ahora(usuario_id: int, conexion, *, minutos_espera: int = 15)
             resto = int(minutos_espera - delta / 60) + 1
             raise ValueError(f"Espera {resto} minuto(s) antes de pedir otro informe por correo.")
     informe = cortes_de_interes(usuario_id, conexion)
-    nombres = [z["nombre"] for z in informe["zonas"]]
     asunto, texto, html = plantilla_resumen(
-        nombres,
-        informe["filas"],
+        informe,
         enlace_gestion(url_base(), usuario_id),
         enlace_baja(url_base(), usuario_id),
     )

@@ -212,11 +212,36 @@ def parsear_horas_informe(valor: object, *, maximo: int = 4) -> list[str]:
     return horas
 
 
-def hora_en_ventana(objetivo: str, ahora, minutos: int = 12) -> bool:
+def _delta_hora(objetivo: str, ahora) -> float | None:
     partes = (objetivo or "").split(":")
     if len(partes) != 2 or not partes[0].isdigit() or not partes[1].isdigit():
-        return False
+        return None
     candidato = ahora.replace(
         hour=int(partes[0]), minute=int(partes[1]), second=0, microsecond=0
     )
-    return abs((ahora - candidato).total_seconds()) <= minutos * 60
+    return abs((ahora - candidato).total_seconds())
+
+
+def hora_en_ventana(objetivo: str, ahora, minutos: int = 18) -> bool:
+    """True si `ahora` cae cerca de la hora pedida.
+
+    18 minutos cubre el cron de ~15 min con algo de deriva, sin solapar
+    horarios separados por media hora.
+    """
+    delta = _delta_hora(objetivo, ahora)
+    if delta is None:
+        return False
+    return delta <= minutos * 60
+
+
+def hora_mas_cercana(horas: list[str], ahora, minutos: int = 18) -> str | None:
+    """Entre las horas que caen en la ventana, elige la más cercana a `ahora`."""
+    candidatas = []
+    for marca in horas:
+        delta = _delta_hora(marca, ahora)
+        if delta is not None and delta <= minutos * 60:
+            candidatas.append((delta, marca))
+    if not candidatas:
+        return None
+    candidatas.sort()
+    return candidatas[0][1]

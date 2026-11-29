@@ -18,6 +18,10 @@ def test_inicio_publico_sin_admin(conexion):
     assert r.status_code == 200
     assert "Resumen operativo" not in r.text
     assert "SEDAPAL" in r.text
+    assert "pub-qr" in r.text
+    assert "Marcar todos" in r.text
+    assert "Marcar todas" in r.text
+    assert "/static/qr.png" in r.text
     assert "no es una API oficial" in r.text.lower() or "no es un canal oficial" in r.text.lower() or "no es una API oficial" in r.text
 
 

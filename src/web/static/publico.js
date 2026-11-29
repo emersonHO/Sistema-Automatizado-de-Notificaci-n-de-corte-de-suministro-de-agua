@@ -43,6 +43,24 @@
     });
   }
 
+  function botonTodos(raiz, kind, hay) {
+    var btn = raiz.querySelector('[data-marcar="' + kind + '"]');
+    if (!btn) return;
+    btn.hidden = !hay;
+    btn.textContent = kind === "area" ? "Marcar todas" : "Marcar todos";
+    btn.onclick = function () {
+      var caja = raiz.querySelector(kind === "area" ? "[data-catalogo-areas]" : "[data-catalogo-sectores]");
+      if (!caja) return;
+      var cajas = caja.querySelectorAll('input[type="checkbox"]');
+      var todos = true;
+      cajas.forEach(function (c) { if (!c.checked) todos = false; });
+      cajas.forEach(function (c) { c.checked = !todos; });
+      btn.textContent = todos
+        ? (kind === "area" ? "Marcar todas" : "Marcar todos")
+        : (kind === "area" ? "Quitar todas" : "Quitar todos");
+    };
+  }
+
   function pintar(raiz, sel) {
     var sectores = raiz.querySelector("[data-catalogo-sectores]");
     var areas = raiz.querySelector("[data-catalogo-areas]");
@@ -54,6 +72,8 @@
     if (nA) nA.textContent = dato.areas.length ? "(" + dato.areas.length + ")" : "";
     pintarLista(sectores, dato.sectores, "sector", "Sector ");
     pintarLista(areas, dato.areas, "area", "");
+    botonTodos(raiz, "sector", dato.sectores.length > 0);
+    botonTodos(raiz, "area", dato.areas.length > 0);
   }
 
   function enlazar(datos) {

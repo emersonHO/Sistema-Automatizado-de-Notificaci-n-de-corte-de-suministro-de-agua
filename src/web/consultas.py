@@ -215,8 +215,8 @@ def obtener_notificacion(conexion, notificacion_id: int):
                    u.correo, z.nombre AS zona, z.tipo AS zona_tipo
             FROM notificaciones n
             JOIN usuarios u ON u.id = n.usuario_id
-            JOIN suscripciones s ON s.id = n.suscripcion_id
-            JOIN zonas z ON z.id = s.zona_id
+            LEFT JOIN suscripciones s ON s.id = n.suscripcion_id
+            LEFT JOIN zonas z ON z.id = s.zona_id
             WHERE n.id = %s
             """,
             (notificacion_id,),
@@ -262,8 +262,8 @@ def listar_notificaciones(conexion, limite=200, estado: str | None = None):
                    z.nombre AS zona, z.tipo AS zona_tipo
             FROM notificaciones n
             JOIN usuarios u ON u.id = n.usuario_id
-            JOIN suscripciones s ON s.id = n.suscripcion_id
-            JOIN zonas z ON z.id = s.zona_id
+            LEFT JOIN suscripciones s ON s.id = n.suscripcion_id
+            LEFT JOIN zonas z ON z.id = s.zona_id
             WHERE (%s::text IS NULL OR n.estado = %s)
             ORDER BY n.creada_en DESC
             LIMIT %s
@@ -386,6 +386,44 @@ def reporte_operativo(conexion) -> dict:
             """
         )
         informes_14d = cursor.fetchone()["n"]
+        cursor.execute(
+            """
+            SELECT r.id, r.fecha_local, r.tipo, r.estado, r.detalle, r.creado_en, u.correo
+            FROM resumenes_enviados r
+            JOIN usuarios u ON u.id = r.usuario_id
+            ORDER BY r.creado_en DESC
+            LIMIT 20
+            """
+        )
+        informes = []
+        for fila in cursor.fetchall():
+            fila = dict(fila)
+            fila["destinatario"] = enmascarar_correo(fila.pop("correo"))
+            informes.append(fila)
+        cursor.execute(
+            """
+            SELECT n.id, n.tipo_evento, n.nivel_coincidencia, n.estado, n.creada_en,
+                   i.municipalidad, i.cod_incidencia, z.nombre AS zona, z.tipo AS zona_tipo
+            FROM notificaciones n
+            LEFT JOIN interrupciones i ON i.id = n.interrupcion_id
+            LEFT JOIN suscripciones s ON s.id = n.suscripcion_id
+            LEFT JOIN zonas z ON z.id = s.zona_id
+            ORDER BY n.creada_en DESC
+            LIMIT 15
+            """
+        )
+        notif_recientes = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT id, municipalidad, tipo_incid, fec_deteccion, fec_estimada,
+                   areas_afectadas, infor_web, cod_incidencia
+            FROM interrupciones
+            WHERE ambito_lima IS TRUE
+            ORDER BY COALESCE(actualizado_en_fuente, fec_deteccion) DESC NULLS LAST
+            LIMIT 12
+            """
+        )
+        cortes_recientes = list(cursor.fetchall())
         max_d = max((int(f["n"]) for f in por_distrito), default=1) or 1
         max_n = max((int(f["n"]) for f in notif_estado), default=1) or 1
         max_dia = max((int(f["n"]) for f in notif_dias), default=1) or 1
@@ -404,6 +442,9 @@ def reporte_operativo(conexion) -> dict:
         "dist_zonas": dist_zonas,
         "usuarios": usuarios,
         "informes_14d": informes_14d,
+        "informes": informes,
+        "notif_recientes": notif_recientes,
+        "cortes_recientes": cortes_recientes,
     }
 
 

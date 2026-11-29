@@ -44,6 +44,7 @@ from src.web.consultas import (
     listar_ejecuciones,
     listar_interrupciones,
     listar_notificaciones,
+    obtener_notificacion,
     resumen_panel,
 )
 from src.web.cabeceras import CabecerasSeguridad
@@ -346,9 +347,9 @@ def notificacion_detalle(request: Request, notificacion_id: int):
     if bloqueo:
         return bloqueo
     with conectar() as conexion:
-        filas = [f for f in listar_notificaciones(conexion, limite=1000) if f["id"] == notificacion_id]
-        intentos = intentos_de(conexion, notificacion_id)
-    if not filas:
+        fila = obtener_notificacion(conexion, notificacion_id)
+        intentos = intentos_de(conexion, notificacion_id) if fila else []
+    if not fila:
         return templates.TemplateResponse(
             "mensaje.html",
             _ctx(request, titulo="No encontrada", mensaje="No existe esa notificación."),
@@ -356,7 +357,7 @@ def notificacion_detalle(request: Request, notificacion_id: int):
         )
     return templates.TemplateResponse(
         "notificacion_detalle.html",
-        _ctx(request, fila=filas[0], intentos=intentos),
+        _ctx(request, fila=fila, intentos=intentos),
     )
 
 

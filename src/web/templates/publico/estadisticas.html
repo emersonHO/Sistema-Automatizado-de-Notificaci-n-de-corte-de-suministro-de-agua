@@ -2,9 +2,9 @@
 {% block titulo %}Estadísticas públicas{% endblock %}
 {% block contenido %}
 <section class="pub-hero">
-  <p class="pub-kicker">Observabilidad pública</p>
+  <p class="pub-kicker">Cifras públicas</p>
   <h1>Estadísticas del servicio</h1>
-  <p>Agregados del lote almacenado y de las capturas. Sin correos ni zonas individuales. Prometheus alimenta Grafana (operador); esta página es la vista ciudadana de las mismas cifras de dominio.</p>
+  <p>Resumen del lote guardado y de las capturas. Sin correos ni zonas individuales. Grafana, si está publicado, aparece más abajo.</p>
 </section>
 
 <div class="pub-kpis">
@@ -25,7 +25,7 @@
     <span class="pub-barra-n">{{ d.n }}</span>
   </div>
   {% else %}
-  <p class="pub-hint">Aún no hay lote almacenado.</p>
+  <p class="pub-hint">Todavía no hay cortes guardados.</p>
   {% endfor %}
 </section>
 

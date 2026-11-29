@@ -9,7 +9,9 @@
   <p class="pub-hint">Al elegir el distrito se listan sectores y áreas ya publicados en cortes de esa zona. Puedes marcar varios.</p>
   <div class="zona-grid">
     <div>
-      <p class="zona-tit">Sectores <span data-catalogo-n-sectores></span></p>
+      <p class="zona-tit">Sectores <span data-catalogo-n-sectores></span>
+        <button type="button" class="zona-todos" data-marcar="sector" hidden>Marcar todos</button>
+      </p>
       <div class="zona-lista" data-catalogo-sectores>
         <p class="pub-hint">Elige un distrito para ver sectores.</p>
       </div>
@@ -17,7 +19,9 @@
       <input id="sectores" name="sectores" type="text" placeholder="Ej. 168" maxlength="80">
     </div>
     <div>
-      <p class="zona-tit">Áreas y urbanizaciones <span data-catalogo-n-areas></span></p>
+      <p class="zona-tit">Áreas y urbanizaciones <span data-catalogo-n-areas></span>
+        <button type="button" class="zona-todos" data-marcar="area" hidden>Marcar todas</button>
+      </p>
       <div class="zona-lista" data-catalogo-areas>
         <p class="pub-hint">Urbanizaciones, A.H. y referencias de la fuente.</p>
       </div>

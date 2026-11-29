@@ -9,7 +9,7 @@
 
 <section class="pub-form pub-form-destacado" id="reporte">
   <h2>Reporte al instante</h2>
-  <p class="pub-hint">Te enviamos ahora, a este correo, las coincidencias del lote almacenado. No esperes al próximo corte.</p>
+  <p class="pub-hint">Te enviamos ahora, a este correo, el informe con tu configuración y las coincidencias. No hace falta esperar al horario diario.</p>
   <p class="pub-cta">
     <form method="post" action="/cuenta/{{ token }}/informe/enviar">
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -34,7 +34,7 @@
     {% endfor %}
   </div>
 {% elif reciente_zona %}
-  <div class="pub-vacio"><p>En el lote almacenado no hay coincidencias con tus zonas ahora mismo.</p></div>
+  <div class="pub-vacio"><p>Ahora mismo no hay cortes que coincidan con tus sectores o áreas.</p></div>
 {% endif %}
 </section>
 

@@ -47,17 +47,17 @@ def pie(gestion: str, baja: str) -> str:
 
 
 def confirmacion(enlace: str) -> tuple[str, str, str]:
-    asunto = "Confirma tu suscripción a avisos de interrupciones de agua"
+    asunto = "Confirma tu correo para recibir avisos de corte de agua"
     texto = (
-        "Confirma tu correo para activar los avisos.\n\n"
-        f"{enlace}\n\nEl enlace caduca. Si no pediste esta suscripción, ignora este mensaje."
+        "Para activar los avisos, abre este enlace:\n\n"
+        f"{enlace}\n\nCaduca a las pocas horas. Si no te registraste, puedes ignorar el mensaje."
     )
     html = envoltorio(
-        "Confirma tu suscripción",
-        f"<p>Pulsa el botón para activar los avisos en las zonas que elegiste.</p>"
+        "Confirma tu correo",
+        "<p>Falta un paso: confirmar esta dirección. Hasta entonces no enviamos avisos.</p>"
         f'<p><a href="{_esc(enlace)}" style="display:inline-block;background:#16324f;color:#fff;'
         f'padding:12px 20px;border-radius:6px;text-decoration:none;">Confirmar correo</a></p>'
-        f"<p>Si el botón no funciona: {_esc(enlace)}</p>",
+        f"<p style='font-size:13px;color:#5b6775;'>Si el botón no abre: {_esc(enlace)}</p>",
     )
     return asunto, texto, html
 
@@ -71,9 +71,9 @@ def interrupcion(
     baja: str,
 ) -> tuple[str, str, str]:
     asuntos = {
-        "NUEVA": "Aviso: interrupción reportada que podría afectar tu zona",
-        "MODIFICADA": "Actualización de una interrupción en tu zona de interés",
-        "CANCELADA": "Aviso: se informó la cancelación de una interrupción",
+        "NUEVA": "Corte de agua reportado en tu zona",
+        "MODIFICADA": "Cambio en un corte de agua de tu zona",
+        "CANCELADA": "Se canceló un corte que teníamos en tu zona",
     }
     asunto = asuntos.get(tipo, "Aviso de interrupción de agua")
     if (zona.get("formato_correo") or "completo") == "breve":
@@ -107,7 +107,7 @@ def interrupcion(
         ("Fuente", API_URL),
     ]
     lineas = [
-        "Se identificó una interrupción reportada que podría afectar una zona de tu suscripción.",
+        "Hay un corte publicado que coincide con una zona de tu suscripción.",
         coincidencia.get("explicacion") or "",
     ]
     items = ""
@@ -126,7 +126,7 @@ def interrupcion(
     ]
     html = envoltorio(
         asunto,
-        "<p>Esto <strong>podría afectar</strong> tu zona de interés. No confirma que tu vivienda esté sin servicio.</p>"
+        "<p>Este aviso es por coincidencia de zona. <strong>No confirma</strong> que tu vivienda quede sin agua.</p>"
         f"<ul>{items}</ul>"
         f"<p>{_esc(coincidencia.get('explicacion') or '')}</p>",
         pie(gestion, baja),
@@ -135,47 +135,109 @@ def interrupcion(
 
 
 def gestion_acceso(enlace: str) -> tuple[str, str, str]:
-    asunto = "Enlace para gestionar tu suscripción de avisos de agua"
-    texto = f"Usa este enlace para ver o cambiar tus preferencias:\n{enlace}\n"
+    asunto = "Enlace para revisar tus avisos de agua"
+    texto = f"Abre este enlace para cambiar zonas, horarios o pedir un reporte:\n{enlace}\n"
     html = envoltorio(
-        "Gestionar suscripción",
+        "Tu cuenta de avisos",
         f'<p><a href="{_esc(enlace)}">Abrir preferencias</a></p>',
     )
     return asunto, texto, html
 
 
 def baja_confirmada() -> tuple[str, str, str]:
-    asunto = "Suscripción cancelada — avisos de interrupciones de agua"
-    texto = "Tu suscripción quedó cancelada. No enviaremos más avisos a este correo."
+    asunto = "Dejamos de enviar avisos a este correo"
+    texto = "La suscripción quedó cancelada. No enviaremos más avisos a esta dirección."
     html = envoltorio("Suscripción cancelada", f"<p>{texto}</p>")
     return asunto, texto, html
 
 
-def resumen(zonas: list[str], filas: list[dict], gestion: str, baja: str) -> tuple[str, str, str]:
-    asunto = "Informe de interrupciones en tus zonas de interés"
-    if not filas:
-        texto = (
-            "En el lote almacenado de hoy no hay interrupciones que coincidan con tus "
-            "sectores o áreas de interés. Eso no garantiza que no exista un corte no publicado."
-        )
-        html = envoltorio(
-            "Sin coincidencias hoy",
-            f"<p>Zonas: {_esc(', '.join(zonas) or '—')}</p><p>{_esc(texto)}</p>",
-            pie(gestion, baja),
-        )
-        return asunto, texto, html
-    lineas = ["Resumen de interrupciones que podrían relacionarse con tus zonas:", ""]
-    items = ""
-    for f in filas:
-        dato = f"{f.get('municipalidad') or '—'} · {f.get('cod_incidencia') or f.get('id')}"
-        lineas.append(dato)
-        items += f"<li>{_esc(dato)}</li>"
-    html = envoltorio(
-        asunto,
-        f"<p>Zonas: {_esc(', '.join(zonas))}</p><ul>{items}</ul>"
-        "<p>Este resumen es opcional. Una coincidencia territorial no confirma afectación de vivienda.</p>",
-        pie(gestion, baja),
+def _bloque_corte(c: dict) -> str:
+    return (
+        f"<li><strong>{_esc(c.get('distrito'))}</strong> · {_esc(c.get('tipo'))}<br>"
+        f"Sector: {_esc(c.get('sector'))}<br>"
+        f"Áreas: {_esc(c.get('areas'))}<br>"
+        f"Inicio: {_esc(c.get('inicio'))} · Restablecimiento (publicado): {_esc(c.get('fin'))}"
+        f"{'<br>Zona de tu suscripción: ' + _esc(c['zona']) if c.get('zona') else ''}"
+        f"</li>"
     )
+
+
+def resumen(informe: dict, gestion: str, baja: str) -> tuple[str, str, str]:
+    cfg = informe.get("config") or {}
+    coincidencias = informe.get("coincidencias") or []
+    otras = informe.get("otras_distrito") or []
+    ejemplo = informe.get("ejemplo")
+    asunto = "Informe de cortes en tus zonas"
+    zonas = cfg.get("nombres") or []
+    cfg_txt = (
+        f"Sectores: {', '.join(cfg.get('sectores') or ['—'])}. "
+        f"Áreas: {', '.join(cfg.get('areas') or ['—'])}. "
+        f"Distrito completo: {', '.join(cfg.get('distritos') or ['no'])}. "
+        f"Avisos: {'programados' if cfg.get('programada') else 'sin programados'}"
+        f" / {'imprevistos' if cfg.get('imprevista') else 'sin imprevistos'}. "
+        f"Formato {cfg.get('formato')}. "
+        f"Informe {cfg.get('frecuencia')} a las {cfg.get('horas')} (hora Lima). "
+        f"Tope {cfg.get('tope')} avisos/día."
+    )
+    lineas = ["Informe de tus avisos de agua", "", "Cómo está configurada tu cuenta:", cfg_txt, ""]
+    html_cfg = f"<p><strong>Tu configuración</strong><br>{_esc(cfg_txt)}</p>"
+    html_cfg += f"<p>Zonas activas: {_esc(', '.join(zonas) or 'ninguna')}</p>"
+
+    if not coincidencias:
+        aviso = (
+            "En tus sectores o áreas no hay cortes coincidentes en el lote actual. "
+            "Eso no descarta un corte que la fuente no haya publicado."
+        )
+        lineas += [aviso, ""]
+        html_cuerpo = f"<p>{_esc(aviso)}</p>"
+        if otras:
+            dia = informe.get("dia_otras") or "el último día con registros"
+            lineas.append(f"Cortes de {dia} en otras zonas del mismo distrito:")
+            html_cuerpo += (
+                f"<p><strong>Otras zonas del distrito ({_esc(dia)})</strong> "
+                "— listado breve: área o sector, hora de corte y restablecimiento publicado.</p><ul>"
+            )
+            for o in otras:
+                lineas.append(
+                    f"- {o['distrito']} · {o['sector']} · {o['areas'][:80]} · "
+                    f"corte {o['inicio']} · agua (publicado) {o['fin']}"
+                )
+                html_cuerpo += (
+                    f"<li>{_esc(o['distrito'])} · sector {_esc(o['sector'])} · "
+                    f"{_esc(o['areas'][:100])} · inicio {_esc(o['inicio'])} · "
+                    f"restablecimiento {_esc(o['fin'])}</li>"
+                )
+            html_cuerpo += "</ul>"
+    else:
+        lineas.append("Cortes que coinciden con tus sectores o áreas:")
+        html_cuerpo = "<p><strong>Coincidencias con tu suscripción</strong></p><ul>"
+        for c in coincidencias:
+            lineas.append(
+                f"- {c['distrito']} · {c['tipo']} · {c['sector']} · {c['areas'][:80]} · "
+                f"inicio {c['inicio']} · restablecimiento {c['fin']}"
+            )
+            html_cuerpo += _bloque_corte(c)
+        html_cuerpo += "</ul>"
+
+    if ejemplo:
+        lineas += [
+            "",
+            "Ejemplo (último corte de una zona tuya o, si no hay, del distrito):",
+            f"{ejemplo['distrito']} · {ejemplo['sector']} · {ejemplo['areas'][:120]} · "
+            f"inicio {ejemplo['inicio']} · restablecimiento {ejemplo['fin']}",
+        ]
+        html_cuerpo += (
+            "<p><strong>Último corte de referencia</strong></p>"
+            f"<p>{_esc(ejemplo['distrito'])} · {_esc(ejemplo['sector'])}<br>"
+            f"{_esc(ejemplo['areas'])}<br>"
+            f"Inicio: {_esc(ejemplo['inicio'])} · Restablecimiento publicado: {_esc(ejemplo['fin'])}</p>"
+        )
+
+    html_cuerpo += (
+        "<p>El aviso se arma con los sectores o las áreas que marcaste "
+        "(puedes dejar uno de los dos vacío). No confirma el predio.</p>"
+    )
+    html = envoltorio(asunto, html_cfg + html_cuerpo, pie(gestion, baja))
     return asunto, "\n".join(lineas), html
 
 

@@ -3,7 +3,7 @@
 <section class="pub-hero">
   <p class="pub-kicker">Información pública · no es un canal oficial</p>
   <h1>Consulta cortes de agua y recibe avisos en tu correo</h1>
-  <p>Mostramos interrupciones publicadas por una fuente de un tercero. Si te suscribes, te avisamos cuando un reporte <strong>podría</strong> coincidir con tu distrito. No confirmamos predios ni reemplazamos a SEDAPAL u otras empresas prestadoras.</p>
+  <p>Reunimos interrupciones que publica una fuente de un tercero. Si te suscribes, te avisamos cuando un reporte coincida con tu sector o área (o con el distrito, si lo marcas). No confirmamos predios ni reemplazamos a SEDAPAL.</p>
   <p class="pub-cta">
     <a class="pub-btn" href="/interrupciones">Ver cortes publicados</a>
     <a class="pub-btn pub-btn-sec" href="#suscribir">Quiero que me avisen</a>
@@ -13,9 +13,9 @@
 <section class="pub-stats" aria-label="Resumen del lote almacenado">
   <div class="pub-stat">
     <span class="pub-stat-n">{{ total_cortes }}</span>
-    <span class="pub-stat-l">interrupciones guardadas</span>
+    <span class="pub-stat-l">cortes guardados</span>
   </div>
-  <p class="pub-hint">La fuente entrega como máximo 500 registros por consulta. Lo que ves es el lote almacenado en este sistema, no el histórico oficial completo.</p>
+  <p class="pub-hint">Cada consulta a la fuente trae como máximo 500 registros. Aquí ves lo guardado en este sistema, no el histórico oficial completo.</p>
 </section>
 
 <section id="cortes" class="pub-seccion">
@@ -36,21 +36,21 @@
   </div>
   {% else %}
   <div class="pub-vacio">
-    <p>Aún no hay cortes almacenados. En Render la primera captura sale sola al arrancar (tarda 1–2 minutos) o con el botón «Actualizar» del panel operador. También corre GitHub Actions cada 15 minutos si configuró los secretos.</p>
-    <p>Si la fuente bloquea la IP, el listado permanecerá vacío hasta una captura exitosa.</p>
+    <p>Todavía no hay cortes en esta base. La primera captura corre al arrancar el servicio (uno o dos minutos) o con el botón de actualizar del panel operador. GitHub Actions también consulta cada 15 minutos si están los secretos.</p>
+    <p>Si la fuente bloquea la IP, el listado se llena cuando una red permitida complete una captura.</p>
   </div>
   {% endif %}
 </section>
 
 <section class="pub-grid" id="como">
-  <article class="pub-card"><h2>1. Mira el listado</h2><p>Filtra por distrito, tipo o texto. Los datos son los que publicó la fuente, sin geocodificar tu casa.</p></article>
-  <article class="pub-card"><h2>2. Elige tu distrito</h2><p>Solo Lima Metropolitana. El Callao puede aparecer en la fuente, pero este servicio no hace matching allí.</p></article>
-  <article class="pub-card"><h2>3. Confirma el correo</h2><p>Hasta que pulses el enlace, no activamos avisos. El enlace caduca. Revisa también no deseados.</p></article>
+  <article class="pub-card"><h2>1. Mira el listado</h2><p>Filtra por distrito, tipo o texto. Los datos son los que publicó la fuente; no ubican tu casa.</p></article>
+  <article class="pub-card"><h2>2. Elige zona</h2><p>Distrito de Lima Metropolitana y, si quieres, sectores o áreas. Puedes dejar uno de los dos vacío.</p></article>
+  <article class="pub-card"><h2>3. Confirma el correo</h2><p>Hasta que abras el enlace, no enviamos avisos. El enlace caduca. Revisa también no deseados.</p></article>
 </section>
 
 <section class="pub-form" id="suscribir">
   <h2>Recibir avisos por correo</h2>
-  <p class="pub-hint">Elige distrito, sectores y áreas. Te enviamos un enlace para confirmar. Una coincidencia no confirma que tu vivienda esté afectada.</p>
+  <p class="pub-hint">Elige distrito y luego sectores y/o áreas. Te llega un enlace para confirmar. Una coincidencia no confirma que tu vivienda esté afectada.</p>
   <form method="post" action="/suscribir" id="form-suscribir">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <p class="pub-hp" aria-hidden="true"><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></p>
@@ -94,7 +94,7 @@
 
 <section class="pub-form pub-form-destacado" id="reporte">
   <h2>Reporte al instante</h2>
-  <p class="pub-hint">Si ya confirmaste tu correo, te enviamos ahora un informe con las coincidencias del lote actual. No hace falta esperar al próximo corte.</p>
+  <p class="pub-hint">Si ya confirmaste, te enviamos ahora el informe con tu configuración, las zonas y los cortes que coinciden. No hace falta esperar al horario diario.</p>
   <form method="post" action="/reporte-ahora">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <p class="pub-hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></p>
@@ -130,8 +130,8 @@
 <section id="faq">
   <h2>Preguntas frecuentes</h2>
   <details class="pub-faq"><summary>¿Esto es SEDAPAL?</summary><p>No. Consultamos una fuente pública de un tercero. No es un canal oficial.</p></details>
-  <details class="pub-faq"><summary>¿Me garantiza que me quedaré sin agua?</summary><p>No. El matching es territorial (distrito o área si está informada). No identifica domicilios.</p></details>
-  <details class="pub-faq"><summary>¿Por qué no veo cortes?</summary><p>La base empieza vacía. Hay que completar al menos una captura (arranque del servicio, botón del operador o GitHub Actions). Si la API responde 403, esa red está bloqueada.</p></details>
-  <details class="pub-faq"><summary>¿Cómo cancelo?</summary><p>Cada aviso incluye un enlace de cancelación. No hace falta contraseña.</p></details>
+  <details class="pub-faq"><summary>¿Me garantiza que me quedaré sin agua?</summary><p>No. Avisamos por coincidencia de distrito, sector o área. No identificamos domicilios.</p></details>
+  <details class="pub-faq"><summary>¿Por qué no veo cortes?</summary><p>La base empieza vacía hasta la primera captura (arranque del servicio, botón del operador o GitHub Actions). Si la API responde 403, esa red está bloqueada.</p></details>
+  <details class="pub-faq"><summary>¿Cómo cancelo?</summary><p>Cada aviso trae un enlace de cancelación. No hace falta contraseña.</p></details>
 </section>
 {% endblock %}

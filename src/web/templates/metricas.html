@@ -29,7 +29,7 @@
       <td>{% if p.ultima %}#{{ p.ultima.id }} {{ p.ultima.estado }} {{ p.ultima.fecha_inicio }} → {{ p.ultima.fecha_fin }}{% else %}Sin ejecuciones{% endif %}</td></tr>
 </table>
 
-<h2 class="h5 mt-4">Cola de solicitudes (Fase 2)</h2>
+<h2 class="h5 mt-4">Cola de solicitudes</h2>
 {% set s = obs.solicitudes or {} %}
 <div class="row g-3">
   <div class="col-md-3"><div class="card p-3">Pendientes: {{ s.pendientes or 0 }}</div></div>

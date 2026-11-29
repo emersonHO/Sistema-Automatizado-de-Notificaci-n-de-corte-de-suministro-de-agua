@@ -3,8 +3,8 @@
 {% block contenido %}
 <article class="pub-informe">
   <p class="pub-kicker">Informe territorial</p>
-  <h1>Situación de tus zonas de interés</h1>
-  <p class="pub-hint">Correo {{ correo }}. Fuente pública de un tercero, no es canal oficial. Actualizado con el lote almacenado en este sistema. No confirma predios.</p>
+  <h1>Situación de tus zonas</h1>
+  <p class="pub-hint">Correo {{ correo }}. Datos de una fuente pública de un tercero. No confirma predios.</p>
   <p class="pub-cta">
     <a class="pub-btn pub-btn-sec" href="/cuenta/{{ token }}">Volver a la cuenta</a>
     <form method="post" action="/cuenta/{{ token }}/informe/enviar" class="pub-inline-form">
@@ -13,6 +13,16 @@
     </form>
     <button class="pub-btn pub-btn-sec" type="button" onclick="window.print()">Imprimir o guardar PDF</button>
   </p>
+
+  {% set cfg = informe.config or {} %}
+  <h2>Tu configuración</h2>
+  <ul>
+    <li>Sectores: {{ (cfg.sectores or [])|join(', ') or 'ninguno' }}</li>
+    <li>Áreas: {{ (cfg.areas or [])|join(', ') or 'ninguna' }}</li>
+    <li>Distrito completo: {{ (cfg.distritos or [])|join(', ') or 'no' }}</li>
+    <li>Naturaleza de avisos: {% if cfg.programada %}programados{% else %}sin programados{% endif %} · {% if cfg.imprevista %}imprevistos{% else %}sin imprevistos{% endif %}</li>
+    <li>Formato {{ cfg.formato }} · informe {{ cfg.frecuencia }} a las {{ cfg.horas }} (hora Lima) · tope {{ cfg.tope }} avisos/día</li>
+  </ul>
 
   <h2>Zonas suscritas</h2>
   <ul>
@@ -25,13 +35,28 @@
 
   {% if informe.sin_cortes %}
   <div class="pub-vacio">
-    <p><strong>Sin coincidencias en el lote actual.</strong> No hay interrupciones almacenadas que coincidan con tus sectores o áreas. Eso no garantiza la ausencia de un corte no publicado por la fuente.</p>
+    <p><strong>No hay cortes en las zonas que elegiste</strong> en el lote actual. Eso no descarta un corte que la fuente no haya publicado.</p>
   </div>
+  {% if informe.otras_distrito %}
+  <h2>Otras zonas del distrito ({{ informe.dia_otras or 'último día con registros' }})</h2>
+  <table class="pub-table">
+    <thead><tr><th>Área / sector</th><th>Inicio del corte</th><th>Restablecimiento publicado</th></tr></thead>
+    <tbody>
+    {% for o in informe.otras_distrito %}
+      <tr>
+        <td>{{ o.distrito }} · {{ o.sector }} · {{ o.areas[:120] }}</td>
+        <td>{{ o.inicio }}</td>
+        <td>{{ o.fin }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
   {% else %}
-  <p>{{ informe.total }} coincidencia{{ 's' if informe.total != 1 else '' }} (máximo mostrado limitado).</p>
+  <p>{{ informe.total }} coincidencia{{ 's' if informe.total != 1 else '' }} con tus sectores o áreas.</p>
   <table class="pub-table">
     <thead>
-      <tr><th>Zona</th><th>Distrito</th><th>Tipo</th><th>Detección</th><th>Áreas (fuente)</th><th>Nivel</th></tr>
+      <tr><th>Zona tuya</th><th>Distrito</th><th>Tipo</th><th>Inicio</th><th>Restablecimiento</th><th>Áreas (fuente)</th><th>Nivel</th></tr>
     </thead>
     <tbody>
     {% for fila in informe.filas %}
@@ -40,6 +65,7 @@
         <td><a href="/interrupciones/{{ fila.id }}">{{ fila.municipalidad or '—' }}</a></td>
         <td>{{ fila.tipo_incid or '—' }}</td>
         <td>{{ fila.fec_deteccion or '—' }}</td>
+        <td>{{ fila.fec_estimada or 'no informado' }}</td>
         <td>{{ (fila.areas_afectadas or '—')[:160] }}</td>
         <td>{{ fila.coincidencia.nivel }} · {{ fila.coincidencia.estado }}</td>
       </tr>
@@ -47,6 +73,14 @@
     </tbody>
   </table>
   {% endif %}
-  <p class="pub-hint">Nivel ESPECIFICA = sector o área. POTENCIAL = distrito completo. Ninguno confirma tu domicilio.</p>
+
+  {% if informe.ejemplo %}
+  <h2>Último corte de referencia</h2>
+  <p class="pub-hint">De un área o sector tuyo; si no hay, el más reciente del distrito.</p>
+  <p><strong>{{ informe.ejemplo.distrito }}</strong> · {{ informe.ejemplo.sector }}<br>
+  {{ informe.ejemplo.areas }}<br>
+  Inicio: {{ informe.ejemplo.inicio }} · Restablecimiento publicado: {{ informe.ejemplo.fin }}</p>
+  {% endif %}
+  <p class="pub-hint">ESPECIFICA = sector o área. POTENCIAL = distrito completo. Ninguno confirma tu domicilio.</p>
 </article>
 {% endblock %}

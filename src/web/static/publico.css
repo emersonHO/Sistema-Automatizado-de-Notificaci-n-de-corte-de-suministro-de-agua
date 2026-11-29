@@ -52,6 +52,33 @@ body {
   border-radius: 999px;
   padding: .2rem .7rem;
 }
+.pub-qr {
+  margin-left: auto;
+  width: 88px;
+  height: 88px;
+  background: #fff;
+  border-radius: .45rem;
+  padding: 4px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.35);
+  flex-shrink: 0;
+}
+.pub-qr img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.pub-qr-hueco {
+  display: none;
+  width: 80px;
+  height: 80px;
+  place-items: center;
+  color: var(--teal);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  background: repeating-conic-gradient(#e8f3f4 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+}
 .pub-kicker {
   text-transform: uppercase;
   letter-spacing: .1em;
@@ -226,7 +253,10 @@ textarea, input[type=email], select, input[type=text], input[type=password], inp
 }
 .zona-box { margin-top: .4rem; }
 .zona-grid { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
-.zona-tit { font-weight: 700; color: var(--teal); margin: 1rem 0 .4rem; }
+.zona-tit {
+  font-weight: 700; color: var(--teal); margin: 1rem 0 .4rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .8rem;
+}
 .zona-lista {
   border: 1px solid var(--line);
   border-radius: .7rem;
@@ -337,8 +367,14 @@ textarea, input[type=email], select, input[type=text], input[type=password], inp
 .cfg-zona-pref { border-top: 1px solid var(--line); padding: .7rem 0; }
 .cfg-mini-toggles { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
 .cfg-mini-toggles .cfg-toggle { padding: .35rem .5rem; font-size: .85rem; }
+.zona-todos {
+  border: 0; background: transparent; color: var(--teal); cursor: pointer;
+  font-size: .8rem; font-weight: 650; padding: 0; text-decoration: underline;
+}
 @media (max-width: 720px) {
   .cfg-pickers { grid-template-columns: 1fr; }
+  .pub-qr { width: 64px; height: 64px; padding: 3px; }
+  .pub-qr img, .pub-qr-hueco { width: 58px; height: 58px; }
 }
 @media (max-width: 720px) {
   .pub-stats { grid-template-columns: 1fr; }

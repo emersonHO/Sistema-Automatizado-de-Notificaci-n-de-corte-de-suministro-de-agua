@@ -36,10 +36,74 @@
   </div>
 </div>
 
+<div class="row g-4 mt-2">
+  <div class="col-lg-6">
+    <h2 class="h5">Informes enviados</h2>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Estado</th><th>Destinatario</th></tr></thead>
+      <tbody>
+      {% for f in reporte.informes %}
+        <tr>
+          <td>{{ f.fecha_local }}</td>
+          <td>{{ f.tipo }}</td>
+          <td>{{ f.estado }}</td>
+          <td>{{ f.destinatario }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">Aún no hay informes registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h5">Avisos recientes</h2>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped">
+      <thead><tr><th>Evento</th><th>Zona</th><th>Distrito</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for f in reporte.notif_recientes %}
+        <tr>
+          <td><a href="/notificaciones/{{ f.id }}">{{ f.tipo_evento }}</a></td>
+          <td>{{ f.zona or '—' }} ({{ f.zona_tipo or '—' }})</td>
+          <td>{{ f.municipalidad or '—' }}</td>
+          <td>{{ f.estado }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">Sin avisos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mt-4">Cortes recientes en la base</h2>
+<div class="table-responsive">
+<table class="table table-sm table-striped">
+  <thead><tr><th>Código</th><th>Distrito</th><th>Tipo</th><th>Inicio</th><th>Restablecimiento</th><th>Áreas</th></tr></thead>
+  <tbody>
+  {% for f in reporte.cortes_recientes %}
+    <tr>
+      <td><a href="/interrupciones/{{ f.id }}">{{ f.cod_incidencia or f.id }}</a></td>
+      <td>{{ f.municipalidad }}</td>
+      <td>{{ f.tipo_incid }}</td>
+      <td>{{ f.fec_deteccion }}</td>
+      <td>{{ f.fec_estimada or '—' }}</td>
+      <td>{{ (f.areas_afectadas or '—')[:90] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6">Sin cortes almacenados.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
 <h2 class="h5 mt-4">Grafana</h2>
 {% if grafana_public_url %}
 <iframe class="op-grafana" title="Dashboard Grafana" src="{{ grafana_public_url }}" loading="lazy"></iframe>
 {% else %}
-<p class="text-muted">En local: <a href="http://127.0.0.1:3000" target="_blank" rel="noopener">http://127.0.0.1:3000</a> (Compose). En Render Free Grafana no se hospeda: publique un dashboard en Grafana Cloud y ponga la URL en <code>GRAFANA_PUBLIC_URL</code>.</p>
+<p class="text-muted">Los ciudadanos ven las cifras en <a href="/estadisticas">/estadisticas</a>. Grafana no corre en Render Free. Guía: <code>docs/GRAFANA_VISTA_USUARIOS.md</code>. En local: <a href="http://127.0.0.1:3000" target="_blank" rel="noopener">:3000</a>. Para incrustar un panel público, ponga la URL en <code>GRAFANA_PUBLIC_URL</code>.</p>
 {% endif %}
 {% endblock %}

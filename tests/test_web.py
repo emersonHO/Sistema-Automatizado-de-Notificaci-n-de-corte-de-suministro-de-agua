@@ -43,6 +43,8 @@ def test_panel_y_suscripcion(conexion):
     assert "Usuarios" in r.text
     r = cliente.get("/admin/reportes")
     assert r.status_code == 200
+    assert "Informes enviados" in r.text
+    assert "Cortes recientes" in r.text
     cat = cliente.get("/catalogo-zonas.json")
     assert cat.status_code == 200
     assert "correo" not in cat.text.lower()

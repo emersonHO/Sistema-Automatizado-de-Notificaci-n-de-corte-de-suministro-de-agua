@@ -33,9 +33,15 @@ def test_parsear_horas_informe():
 def test_hora_en_ventana():
     from datetime import datetime
 
+    from src.catalogo import hora_mas_cercana
+
     ahora = datetime(2026, 11, 29, 7, 5)
     assert hora_en_ventana("07:00", ahora)
     assert not hora_en_ventana("19:00", ahora)
+    assert hora_en_ventana("07:00", datetime(2026, 11, 29, 7, 16))
+    assert not hora_en_ventana("07:00", datetime(2026, 11, 29, 7, 25))
+    assert hora_mas_cercana(["07:00", "07:15"], datetime(2026, 11, 29, 7, 14)) == "07:15"
+    assert hora_mas_cercana(["19:00"], ahora) is None
 
 
 def test_catalogo_desde_lote(conexion):
