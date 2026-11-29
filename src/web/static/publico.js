@@ -18,35 +18,81 @@
     }
   }
 
+  function montarLista(contenedor, items, name, etiquetaFn, filtro, tags) {
+    contenedor.innerHTML = "";
+    var q = (filtro && filtro.value ? filtro.value : "").toLowerCase().trim();
+    var mostrados = 0;
+    items.forEach(function (item) {
+      var valor = String(item);
+      var etiqueta = etiquetaFn(valor);
+      if (q && etiqueta.toLowerCase().indexOf(q) === -1 && valor.toLowerCase().indexOf(q) === -1) {
+        return;
+      }
+      mostrados += 1;
+      var lab = document.createElement("label");
+      lab.className = "cfg-opt";
+      var inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.name = name;
+      inp.value = valor;
+      inp.addEventListener("change", function () {
+        pintarTags(tags, contenedor);
+      });
+      lab.appendChild(inp);
+      lab.appendChild(document.createTextNode(" " + etiqueta));
+      contenedor.appendChild(lab);
+    });
+    if (!items.length) {
+      contenedor.innerHTML = '<p class="cfg-note">Aún no hay opciones publicadas para este distrito. Escríbelas abajo; se guardarán en el catálogo cuando la fuente las publique.</p>';
+    } else if (!mostrados) {
+      contenedor.innerHTML = '<p class="cfg-note">Ninguna coincide con la búsqueda.</p>';
+    }
+  }
+
+  function pintarTags(destino, lista) {
+    if (!destino) return;
+    destino.innerHTML = "";
+    lista.querySelectorAll("input:checked").forEach(function (inp) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "cfg-tag";
+      chip.textContent = inp.value + " ×";
+      chip.addEventListener("click", function () {
+        inp.checked = false;
+        pintarTags(destino, lista);
+      });
+      destino.appendChild(chip);
+    });
+  }
+
   function pintar(raiz, distritoId) {
     var sectores = raiz.querySelector("[data-catalogo-sectores]");
     var areas = raiz.querySelector("[data-catalogo-areas]");
     if (!sectores || !areas) return;
     var dato = catalogo[String(distritoId)] || { sectores: [], areas: [] };
-    sectores.innerHTML = "";
-    areas.innerHTML = "";
-    if (!dato.sectores.length) {
-      sectores.innerHTML = '<p class="pub-hint">No hay sectores en el lote almacenado para este distrito. Escríbelos abajo.</p>';
-    } else {
-      dato.sectores.forEach(function (n) {
-        var lab = document.createElement("label");
-        lab.className = "pub-chip-opt";
-        lab.innerHTML = '<input type="checkbox" name="sector" value="' + n + '"> Sector ' + n;
-        sectores.appendChild(lab);
-      });
+    var nS = raiz.querySelector("[data-catalogo-n-sectores]");
+    var nA = raiz.querySelector("[data-catalogo-n-areas]");
+    if (nS) nS.textContent = String(dato.sectores.length);
+    if (nA) nA.textContent = String(dato.areas.length);
+    var fS = raiz.querySelector("[data-filtro-sectores]");
+    var fA = raiz.querySelector("[data-filtro-areas]");
+    var tS = raiz.querySelector("[data-sel-sectores]");
+    var tA = raiz.querySelector("[data-sel-areas]");
+    function recargarS() {
+      montarLista(sectores, dato.sectores, "sector", function (n) { return "Sector " + n; }, fS, tS);
     }
-    if (!dato.areas.length) {
-      areas.innerHTML = '<p class="pub-hint">No hay áreas publicadas aún. Añádelas abajo.</p>';
-    } else {
-      dato.areas.forEach(function (a) {
-        var lab = document.createElement("label");
-        lab.className = "pub-chip-opt";
-        var valor = String(a).slice(0, 120);
-        lab.innerHTML = '<input type="checkbox" name="area" value=""> ';
-        lab.querySelector("input").value = valor;
-        lab.appendChild(document.createTextNode(valor));
-        areas.appendChild(lab);
-      });
+    function recargarA() {
+      montarLista(areas, dato.areas, "area", function (a) { return a; }, fA, tA);
+    }
+    recargarS();
+    recargarA();
+    if (fS && !fS._bound) {
+      fS._bound = true;
+      fS.addEventListener("input", recargarS);
+    }
+    if (fA && !fA._bound) {
+      fA._bound = true;
+      fA.addEventListener("input", recargarA);
     }
   }
 

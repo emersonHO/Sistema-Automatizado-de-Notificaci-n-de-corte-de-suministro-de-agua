@@ -116,7 +116,8 @@ def conexion():
                 capturas,
                 interrupciones,
                 ejecuciones_proceso,
-                solicitudes_ejecucion
+                solicitudes_ejecucion,
+                catalogo_territorio
             RESTART IDENTITY CASCADE
             """
         )

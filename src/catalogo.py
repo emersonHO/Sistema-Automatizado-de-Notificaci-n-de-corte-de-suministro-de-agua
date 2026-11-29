@@ -1,4 +1,4 @@
-"""Sectores y áreas observados en el lote almacenado (datos de la API)."""
+"""Catálogo persistente de sectores y áreas vistos en interrupciones."""
 
 from __future__ import annotations
 
@@ -30,9 +30,58 @@ def _etiquetas_area(texto: object) -> list[str]:
     return salida
 
 
-def catalogo_territorial(conexion) -> dict[str, dict]:
-    """Agrupa por distrito canónico lo publicado en interrupciones almacenadas."""
-    por: dict[str, dict] = {}
+def items_de_interrupcion(fila: dict) -> list[tuple[str, str, str, str]]:
+    """(distrito_normalizado, tipo, clave, etiqueta)."""
+    canon = fila.get("municipalidad_normalizada") or canonizar_distrito(fila.get("municipalidad"))[0]
+    if not canon:
+        return []
+    items = []
+    for num in extraer_sectores(fila.get("infor_web")) + extraer_sectores(
+        fila.get("sectores_detectados")
+    ):
+        items.append((canon, "SECTOR", num, num))
+    for etq in _etiquetas_area(fila.get("areas_afectadas")):
+        clave_l = partir_areas(etq)
+        clave = clave_l[0] if clave_l else etq.upper()
+        items.append((canon, "AREA", clave, etq))
+    return items
+
+
+def _upsert_items(conexion, items: list[tuple[str, str, str, str]]) -> int:
+    if not items:
+        return 0
+    vistos = set()
+    unicos = []
+    for item in items:
+        if item in vistos:
+            continue
+        vistos.add(item)
+        unicos.append(item)
+    with conexion.cursor() as cursor:
+        cursor.executemany(
+            """
+            INSERT INTO catalogo_territorio (distrito_normalizado, tipo, clave, etiqueta, visto_en)
+            VALUES (%s, %s, %s, %s, NOW())
+            ON CONFLICT (distrito_normalizado, tipo, clave)
+            DO UPDATE SET visto_en = NOW(),
+                          etiqueta = CASE
+                            WHEN length(EXCLUDED.etiqueta) > length(catalogo_territorio.etiqueta)
+                            THEN EXCLUDED.etiqueta
+                            ELSE catalogo_territorio.etiqueta
+                          END
+            """,
+            unicos,
+        )
+    return len(unicos)
+
+
+def incorporar_interrupcion(conexion, registro: dict) -> int:
+    """Añade sectores/áreas de un corte nuevo o actualizado. No borra los anteriores."""
+    return _upsert_items(conexion, items_de_interrupcion(registro))
+
+
+def reconstruir_catalogo(conexion) -> int:
+    """Recopilación única desde todas las interrupciones almacenadas."""
     with conexion.cursor(row_factory=dict_row) as cursor:
         cursor.execute(
             """
@@ -43,36 +92,55 @@ def catalogo_territorial(conexion) -> dict[str, dict]:
             """
         )
         filas = list(cursor.fetchall())
+    items = []
     for fila in filas:
-        canon = fila.get("municipalidad_normalizada") or canonizar_distrito(fila.get("municipalidad"))[0]
-        if not canon:
-            continue
-        bloque = por.setdefault(
-            canon,
-            {"distrito": canon, "sectores": [], "areas": [], "_s": set(), "_a": set()},
+        items.extend(items_de_interrupcion(fila))
+    return _upsert_items(conexion, items)
+
+
+def asegurar_catalogo(conexion) -> int:
+    """Si el catálogo está vacío y hay cortes, hace la recopilación inicial."""
+    with conexion.cursor() as cursor:
+        cursor.execute("SELECT COUNT(*) FROM catalogo_territorio")
+        n_cat = cursor.fetchone()[0]
+        if n_cat:
+            return int(n_cat)
+        cursor.execute("SELECT COUNT(*) FROM interrupciones WHERE ambito_lima IS TRUE")
+        n_int = cursor.fetchone()[0]
+    if not n_int:
+        return 0
+    return reconstruir_catalogo(conexion)
+
+
+def catalogo_territorial(conexion) -> dict[str, dict]:
+    asegurar_catalogo(conexion)
+    por: dict[str, dict] = {}
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            """
+            SELECT distrito_normalizado, tipo, etiqueta
+            FROM catalogo_territorio
+            ORDER BY tipo, etiqueta
+            """
         )
-        for num in extraer_sectores(fila.get("infor_web")) + extraer_sectores(
-            fila.get("sectores_detectados")
-        ):
-            if num not in bloque["_s"]:
-                bloque["_s"].add(num)
-                bloque["sectores"].append(num)
-        for etq in _etiquetas_area(fila.get("areas_afectadas")):
-            clave = partir_areas(etq)
-            marca = clave[0] if clave else etq.upper()
-            if marca not in bloque["_a"]:
-                bloque["_a"].add(marca)
-                bloque["areas"].append(etq)
-    resultado = {}
-    for clave, bloque in por.items():
-        sectores = sorted(bloque["sectores"], key=lambda n: int(n) if str(n).isdigit() else 0)
-        areas = sorted(bloque["areas"], key=lambda x: x.lower())
-        resultado[clave] = {
-            "distrito": clave,
-            "sectores": sectores,
-            "areas": areas,
-        }
-    return resultado
+        filas = list(cursor.fetchall())
+    if filas:
+        for fila in filas:
+            clave = fila["distrito_normalizado"]
+            bloque = por.setdefault(clave, {"distrito": clave, "sectores": [], "areas": []})
+            if fila["tipo"] == "SECTOR":
+                if fila["etiqueta"] not in bloque["sectores"]:
+                    bloque["sectores"].append(fila["etiqueta"])
+            else:
+                if fila["etiqueta"] not in bloque["areas"]:
+                    bloque["areas"].append(fila["etiqueta"])
+        for bloque in por.values():
+            bloque["sectores"] = sorted(
+                bloque["sectores"], key=lambda n: int(n) if str(n).isdigit() else 0
+            )
+            bloque["areas"] = sorted(bloque["areas"], key=lambda x: x.lower())
+        return por
+    return {}
 
 
 def catalogo_por_zona_id(conexion) -> dict[str, dict]:

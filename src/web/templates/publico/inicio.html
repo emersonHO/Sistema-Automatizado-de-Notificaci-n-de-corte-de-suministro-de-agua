@@ -48,62 +48,78 @@
   <article class="pub-card"><h2>3. Confirma el correo</h2><p>Hasta que pulses el enlace, no activamos avisos. El enlace caduca. Revisa también no deseados.</p></article>
 </section>
 
-<section class="pub-form" id="suscribir">
-  <h2>Recibir avisos por correo</h2>
-  <p class="pub-hint">Te enviaremos un mensaje para confirmar. Una coincidencia de distrito indica <strong>posible</strong> afectación, no un corte en tu domicilio.</p>
-  <form method="post" action="/suscribir" id="form-suscribir">
+<section class="cfg" id="suscribir">
+  <header class="cfg-hero">
+    <p class="pub-kicker">Personaliza tus avisos</p>
+    <h2>Qué quieres que te llegue</h2>
+    <p>Elige zona, tipo de corte y horarios. Confirmamos el correo antes de activar nada. Una coincidencia no significa que tu casa esté sin agua.</p>
+  </header>
+  <ol class="cfg-steps" aria-hidden="true">
+    <li class="is-on"><span>1</span> Zona</li>
+    <li><span>2</span> Avisos</li>
+    <li><span>3</span> Informe</li>
+  </ol>
+  <form method="post" action="/suscribir" id="form-suscribir" class="cfg-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <p class="pub-hp" aria-hidden="true"><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></p>
-    <label for="correo">Correo electrónico</label>
-    <input id="correo" name="correo" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="tu@correo.com">
-    {% include "publico/parcial_zonas.html" %}
-    <fieldset class="pub-fieldset">
-      <legend>Eventos</legend>
-      <label class="pub-check"><input type="checkbox" name="alerta_nueva" value="on" checked> Interrupción nueva</label>
-      <label class="pub-check"><input type="checkbox" name="alerta_modificada" value="on" checked> Actualización relevante</label>
-      <label class="pub-check"><input type="checkbox" name="alerta_cancelacion" value="on"> Cancelación informada por la fuente</label>
-    </fieldset>
-    <fieldset class="pub-fieldset">
-      <legend>Tipos de corte</legend>
-      <label class="pub-check"><input type="checkbox" name="alerta_programada" value="on" checked> Programada</label>
-      <label class="pub-check"><input type="checkbox" name="alerta_imprevista" value="on" checked> Imprevista</label>
-    </fieldset>
-    <fieldset class="pub-fieldset">
-      <legend>Cuándo y cuántos avisos</legend>
-      <label class="pub-check"><input type="checkbox" name="aviso_inmediato" value="on" checked> Enviar en cuanto se capture (~15 min)</label>
-      <label class="pub-check"><input type="checkbox" name="silenciar_finde" value="on"> No avisar sábados ni domingos (hora Lima)</label>
-      <label class="pub-check"><input type="checkbox" name="resumen_diario" value="on"> Quiero informe periódico por correo</label>
-      <div class="pub-filtros">
-        <div>
-          <label for="ventana_inicio">No antes de (opcional)</label>
+
+    <article class="cfg-card">
+      <h3>Tu correo y zona</h3>
+      <div class="cfg-field">
+        <label for="correo">Correo</label>
+        <input id="correo" name="correo" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="tu@correo.com">
+      </div>
+      {% include "publico/parcial_zonas.html" %}
+    </article>
+
+    <article class="cfg-card">
+      <h3>Qué avisos inmediatos</h3>
+      <div class="cfg-grid">
+        <label class="cfg-toggle"><input type="checkbox" name="alerta_nueva" value="on" checked><span class="cfg-switch"></span><span><strong>Corte nuevo</strong><small>Cuando la fuente publica una interrupción nueva</small></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="alerta_modificada" value="on" checked><span class="cfg-switch"></span><span><strong>Cambio relevante</strong><small>Horario, zona o estado actualizado</small></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="alerta_cancelacion" value="on"><span class="cfg-switch"></span><span><strong>Cancelación</strong><small>Si la fuente informa que se levantó el corte</small></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="alerta_programada" value="on" checked><span class="cfg-switch"></span><span><strong>Programados</strong></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="alerta_imprevista" value="on" checked><span class="cfg-switch"></span><span><strong>Imprevistos</strong></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="aviso_inmediato" value="on" checked><span class="cfg-switch"></span><span><strong>Enviar al capturar</strong><small>Cada ~15 minutos si hay coincidencia</small></span></label>
+        <label class="cfg-toggle"><input type="checkbox" name="silenciar_finde" value="on"><span class="cfg-switch"></span><span><strong>Silenciar fin de semana</strong></span></label>
+      </div>
+      <div class="cfg-row">
+        <div class="cfg-field">
+          <label for="ventana_inicio">No antes de</label>
           <input id="ventana_inicio" type="time" name="ventana_inicio">
         </div>
-        <div>
-          <label for="ventana_fin">No después de (opcional)</label>
+        <div class="cfg-field">
+          <label for="ventana_fin">No después de</label>
           <input id="ventana_fin" type="time" name="ventana_fin">
         </div>
-        <div>
-          <label for="max_avisos_dia">Máximo de avisos al día</label>
+        <div class="cfg-field">
+          <label for="max_avisos_dia">Tope al día</label>
           <input id="max_avisos_dia" type="number" name="max_avisos_dia" min="1" max="30" value="8">
         </div>
-        <div>
-          <label for="formato_correo">Formato del correo</label>
-          <select id="formato_correo" name="formato_correo">
-            <option value="completo" selected>Completo</option>
-            <option value="breve">Breve</option>
-          </select>
-        </div>
       </div>
-    </fieldset>
-    {% include "publico/parcial_horas.html" %}
-    <label class="pub-check">
-      <input type="checkbox" name="consentimiento" value="on" required>
-      Acepto el <a href="/privacidad">aviso de privacidad</a> y recibir avisos informativos en este correo.
-    </label>
-    <button class="pub-btn" type="submit" id="btn-suscribir">Registrarme y enviar confirmación</button>
+      <p class="cfg-label">Formato del correo</p>
+      <div class="cfg-seg">
+        <label><input type="radio" name="formato_correo" value="completo" checked><span>Completo</span></label>
+        <label><input type="radio" name="formato_correo" value="breve"><span>Breve</span></label>
+      </div>
+    </article>
+
+    <article class="cfg-card">
+      <h3>Informe periódico</h3>
+      <label class="cfg-toggle"><input type="checkbox" name="resumen_diario" value="on"><span class="cfg-switch"></span><span><strong>Quiero un informe por correo</strong><small>Además de los avisos sueltos</small></span></label>
+      {% include "publico/parcial_horas.html" %}
+    </article>
+
+    <div class="cfg-foot">
+      <label class="cfg-toggle cfg-toggle-legal">
+        <input type="checkbox" name="consentimiento" value="on" required>
+        <span class="cfg-switch"></span>
+        <span>Acepto el <a href="/privacidad">aviso de privacidad</a> y recibir avisos informativos.</span>
+      </label>
+      <button class="pub-btn cfg-submit" type="submit" id="btn-suscribir">Registrarme y enviar confirmación</button>
+    </div>
   </form>
-  <h3>¿No llegó el correo?</h3>
-  <p class="pub-hint">Revisa bandeja de entrada y spam. El remitente es el correo verificado en Brevo. Si no llega en unos minutos, usa «Reenviar confirmación» más abajo (hay un intervalo mínimo entre reenvíos).</p>
+  <p class="cfg-note">Si no llega el correo, revisa spam o usa «Reenviar» más abajo.</p>
 </section>
 <script type="application/json" id="catalogo-zonas">{{ catalogo | tojson }}</script>
 

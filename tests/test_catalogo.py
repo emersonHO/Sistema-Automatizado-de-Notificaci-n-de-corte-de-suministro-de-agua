@@ -1,4 +1,10 @@
-from src.catalogo import catalogo_por_zona_id, hora_en_ventana, parsear_horas_informe
+from src.catalogo import (
+    catalogo_por_zona_id,
+    hora_en_ventana,
+    incorporar_interrupcion,
+    parsear_horas_informe,
+    reconstruir_catalogo,
+)
 from src.ciudadano import construir_zonas_formulario
 
 
@@ -36,6 +42,24 @@ def test_catalogo_desde_lote(conexion):
     assert "168" in indep["sectores"]
     assert "212" in indep["sectores"]
     assert any("Aurelia" in a or "AURELIA" in a.upper() for a in indep["areas"])
+
+
+def test_catalogo_no_borra_al_incorporar_nuevo(conexion):
+    reconstruir_catalogo(conexion)
+    incorporar_interrupcion(
+        conexion,
+        {
+            "municipalidad": "Independencia",
+            "municipalidad_normalizada": "INDEPENDENCIA",
+            "infor_web": "Sector 999",
+            "areas_afectadas": "Urb. Nueva Vista",
+        },
+    )
+    conexion.commit()
+    cat = catalogo_por_zona_id(conexion)
+    indep = next(v for v in cat.values() if v["nombre"].upper().startswith("INDEPENDENCIA"))
+    assert "999" in indep["sectores"]
+    assert any("Vista" in a for a in indep["areas"])
 
 
 def test_construir_zonas_multi(conexion):

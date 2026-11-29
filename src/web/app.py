@@ -107,6 +107,9 @@ def _startup():
     conexion = conectar()
     try:
         sembrar_zonas(conexion)
+        from src.catalogo import asegurar_catalogo
+
+        asegurar_catalogo(conexion)
         conexion.commit()
     finally:
         conexion.close()

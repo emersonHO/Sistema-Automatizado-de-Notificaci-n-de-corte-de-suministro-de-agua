@@ -376,3 +376,15 @@ ALTER TABLE resumenes_enviados ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAU
 ALTER TABLE resumenes_enviados DROP CONSTRAINT IF EXISTS resumenes_enviados_usuario_id_fecha_local_key;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_resumenes_usuario_fecha_tipo
     ON resumenes_enviados (usuario_id, fecha_local, tipo);
+
+CREATE TABLE IF NOT EXISTS catalogo_territorio (
+    id BIGSERIAL PRIMARY KEY,
+    distrito_normalizado TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('SECTOR', 'AREA')),
+    clave TEXT NOT NULL,
+    etiqueta TEXT NOT NULL,
+    visto_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (distrito_normalizado, tipo, clave)
+);
+CREATE INDEX IF NOT EXISTS idx_catalogo_distrito
+    ON catalogo_territorio (distrito_normalizado, tipo);

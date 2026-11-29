@@ -342,6 +342,9 @@ def persistir_registros(registros: list[Mapping], conexion=None, ejecucion_id: i
                 contadores[detalle["resultado"]] += 1
                 if detalle["cambio_origen"]:
                     contadores["cambios_origen"] += 1
+                    from src.catalogo import incorporar_interrupcion
+
+                    incorporar_interrupcion(conexion, dict(registro))
                 if detalle["cambio_relevante"]:
                     contadores["cambios_relevantes"] += 1
                     eventos.append(detalle)

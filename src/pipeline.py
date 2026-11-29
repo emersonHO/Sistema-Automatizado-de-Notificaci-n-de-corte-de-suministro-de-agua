@@ -142,6 +142,9 @@ def ejecutar_pipeline(
 
         t2 = time.perf_counter()
         persistido = persistir_registros(registros, conexion=conexion, ejecucion_id=ejecucion_id)
+        from src.catalogo import asegurar_catalogo
+
+        asegurar_catalogo(conexion)
         conexion.commit()
         tiempos["tiempo_persistencia_ms"] = int((time.perf_counter() - t2) * 1000)
 
