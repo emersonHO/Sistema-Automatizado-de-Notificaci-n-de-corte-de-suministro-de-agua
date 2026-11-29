@@ -33,7 +33,7 @@ from src.suscripciones import (
 )
 from src.metricas_prom import exposicion, normalizar_handler, observar_http, registrar as registrar_metricas
 from src.solicitudes import listar_solicitudes
-from src.correo import advertencia_smtp_publico
+from src.correo import advertencia_smtp_publico, modo_canal
 from src.url_publica import url_base
 from src.web.consultas import (
     detalle_interrupcion,
@@ -145,6 +145,7 @@ def salud():
         "vivo": True,
         "rol": "liveness",
         "zona_timestamps": "UTC",
+        "correo": modo_canal(),
     }
 
 

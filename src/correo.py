@@ -94,8 +94,12 @@ def advertencia_smtp_publico() -> str | None:
         return None
     if not debe_enviar_smtp():
         return (
-            "OPERACION_PUBLICA está activa pero no hay transporte de correo "
-            "(CORREO_PROVEEDOR=brevo + BREVO_API_KEY, o Resend, o SMTP local). "
+            "OPERACION_PUBLICA está activa pero no hay transporte de correo. "
+            f"Proveedor detectado: {proveedor()}. En Render debe quedar "
+            "CORREO_PROVEEDOR=brevo, MODO_ENVIO=real y BREVO_API_KEY rellenada "
+            "(SMTP_FROM = el sender verificado en Brevo). "
+            "Ese código tiene que estar desplegado: si este aviso aún menciona solo Resend, "
+            "el servicio sigue con una versión anterior. "
             "No se enviarán correos a ciudadanos ni se fingirá el envío."
         )
     if not SMTP_FROM or SMTP_FROM.endswith("@localhost"):

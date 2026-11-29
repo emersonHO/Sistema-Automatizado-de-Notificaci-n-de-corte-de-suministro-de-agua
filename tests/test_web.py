@@ -9,6 +9,7 @@ def test_salud():
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
     assert resp.json()["vivo"] is True
+    assert "correo" in resp.json()
 
 
 def test_panel_y_suscripcion(conexion):
