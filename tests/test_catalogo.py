@@ -8,6 +8,22 @@ from src.catalogo import (
 from src.ciudadano import construir_zonas_formulario
 
 
+def test_sectores_sin_palabra_sector(conexion):
+    from src.catalogo import items_de_interrupcion
+
+    items = items_de_interrupcion(
+        {
+            "municipalidad": "Santa Anita",
+            "municipalidad_normalizada": "SANTA ANITA",
+            "infor_web": "168, 212",
+            "areas_afectadas": "Urb. Demo",
+        }
+    )
+    tipos = {(t, c) for _, t, c, _ in items}
+    assert ("SECTOR", "168") in tipos
+    assert ("SECTOR", "212") in tipos
+
+
 def test_parsear_horas_informe():
     assert parsear_horas_informe("07:00, 19:00") == ["07:00", "19:00"]
     assert parsear_horas_informe("25:00") == []

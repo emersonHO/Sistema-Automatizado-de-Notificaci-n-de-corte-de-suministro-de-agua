@@ -6,10 +6,12 @@ import re
 
 from psycopg.rows import dict_row
 
-from src.texto import extraer_sectores, partir_areas
+from src.texto import extraer_sectores, normalizar_texto, partir_areas
 from src.zonas_lima import canonizar_distrito
 
 _SEP = re.compile(r"[;\n\r|]+")
+_NUM = re.compile(r"\b(\d{1,4})\b")
+_SOLO_NUMEROS = re.compile(r"^[\d\s,;./-]+$")
 
 
 def _etiquetas_area(texto: object) -> list[str]:
@@ -30,14 +32,38 @@ def _etiquetas_area(texto: object) -> list[str]:
     return salida
 
 
+def _sectores_de_texto(*valores: object) -> list[str]:
+    vistos: list[str] = []
+    ya = set()
+    for valor in valores:
+        if valor is None or valor == "":
+            continue
+        for num in extraer_sectores(valor):
+            if num not in ya:
+                ya.add(num)
+                vistos.append(num)
+        crudo = str(valor).strip()
+        texto = normalizar_texto(valor)
+        if _SOLO_NUMEROS.match(crudo) or "SECTOR" in texto:
+            for num in _NUM.findall(texto or crudo):
+                if num not in ya:
+                    ya.add(num)
+                    vistos.append(num)
+    return vistos
+
+
 def items_de_interrupcion(fila: dict) -> list[tuple[str, str, str, str]]:
     """(distrito_normalizado, tipo, clave, etiqueta)."""
     canon = fila.get("municipalidad_normalizada") or canonizar_distrito(fila.get("municipalidad"))[0]
-    if not canon:
+    if canon:
+        canon = normalizar_texto(canon) or canon
+    else:
         return []
     items = []
-    for num in extraer_sectores(fila.get("infor_web")) + extraer_sectores(
-        fila.get("sectores_detectados")
+    for num in _sectores_de_texto(
+        fila.get("infor_web"),
+        fila.get("sectores_detectados"),
+        fila.get("areas_afectadas"),
     ):
         items.append((canon, "SECTOR", num, num))
     for etq in _etiquetas_area(fila.get("areas_afectadas")):
@@ -99,21 +125,21 @@ def reconstruir_catalogo(conexion) -> int:
 
 
 def asegurar_catalogo(conexion) -> int:
-    """Si el catálogo está vacío y hay cortes, hace la recopilación inicial."""
+    """Recopila desde interrupciones si el catálogo está vacío."""
     with conexion.cursor() as cursor:
-        cursor.execute("SELECT COUNT(*) FROM catalogo_territorio")
-        n_cat = cursor.fetchone()[0]
-        if n_cat:
-            return int(n_cat)
         cursor.execute("SELECT COUNT(*) FROM interrupciones WHERE ambito_lima IS TRUE")
         n_int = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM catalogo_territorio")
+        n_cat = cursor.fetchone()[0]
     if not n_int:
-        return 0
+        return int(n_cat or 0)
+    if n_cat:
+        return int(n_cat)
     return reconstruir_catalogo(conexion)
 
 
 def catalogo_territorial(conexion) -> dict[str, dict]:
-    asegurar_catalogo(conexion)
+    reconstruir_catalogo(conexion)
     por: dict[str, dict] = {}
     with conexion.cursor(row_factory=dict_row) as cursor:
         cursor.execute(
@@ -126,7 +152,7 @@ def catalogo_territorial(conexion) -> dict[str, dict]:
         filas = list(cursor.fetchall())
     if filas:
         for fila in filas:
-            clave = fila["distrito_normalizado"]
+            clave = normalizar_texto(fila["distrito_normalizado"]) or fila["distrito_normalizado"]
             bloque = por.setdefault(clave, {"distrito": clave, "sectores": [], "areas": []})
             if fila["tipo"] == "SECTOR":
                 if fila["etiqueta"] not in bloque["sectores"]:
@@ -151,8 +177,12 @@ def catalogo_por_zona_id(conexion) -> dict[str, dict]:
     for zona in listar_zonas_lima(conexion):
         if zona["tipo"] != "DISTRITO":
             continue
-        clave = zona["nombre_normalizado"]
-        dato = territorial.get(clave) or {"distrito": clave, "sectores": [], "areas": []}
+        clave = normalizar_texto(zona["nombre_normalizado"]) or zona["nombre_normalizado"]
+        dato = territorial.get(clave) or territorial.get(zona["nombre_normalizado"]) or {
+            "distrito": clave,
+            "sectores": [],
+            "areas": [],
+        }
         salida[str(zona["id"])] = {
             "id": zona["id"],
             "nombre": zona["nombre"],

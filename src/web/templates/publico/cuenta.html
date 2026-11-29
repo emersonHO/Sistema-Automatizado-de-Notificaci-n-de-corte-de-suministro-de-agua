@@ -4,13 +4,18 @@
 <section class="pub-hero">
   <p class="pub-kicker">Gestión de avisos</p>
   <h1>Tus preferencias</h1>
-  <p>Correo {{ correo }}. Cambia zonas, horarios e informes cuando quieras. Una coincidencia no confirma que tu vivienda esté afectada.</p>
+  <p>Correo {{ correo }}. Una coincidencia no confirma que tu vivienda esté afectada.</p>
+</section>
+
+<section class="pub-form pub-form-destacado" id="reporte">
+  <h2>Reporte al instante</h2>
+  <p class="pub-hint">Te enviamos ahora, a este correo, las coincidencias del lote almacenado. No esperes al próximo corte.</p>
   <p class="pub-cta">
-    <a class="pub-btn" href="/cuenta/{{ token }}/informe">Informe de mi zona</a>
-    <form method="post" action="/cuenta/{{ token }}/informe/enviar" class="pub-inline-form">
+    <form method="post" action="/cuenta/{{ token }}/informe/enviar">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="pub-btn pub-btn-sec" type="submit">Enviar informe ahora</button>
+      <button class="pub-btn" type="submit">Enviar reporte a mi correo ahora</button>
     </form>
+    <a class="pub-btn pub-btn-sec" href="/cuenta/{{ token }}/informe">Ver informe en pantalla</a>
     <a class="pub-btn pub-btn-sec" href="/interrupciones">Listado público</a>
   </p>
 </section>
@@ -33,8 +38,8 @@
 {% endif %}
 </section>
 
-<section class="cfg-card">
-  <h2>Zonas activas</h2>
+<section class="pub-form">
+  <h2>Zonas de interés</h2>
   {% for p in prefs %}
   <div class="pub-zona-fila">
     <div>
@@ -50,85 +55,76 @@
     {% endif %}
   </div>
   {% else %}
-  <p class="cfg-note">No tienes zonas activas.</p>
+  <p class="pub-hint">No tienes zonas activas.</p>
   {% endfor %}
-
   <h3>Añadir zona</h3>
   <form method="post" action="/cuenta/{{ token }}/zonas">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% with zonas=distritos %}
     {% include "publico/parcial_zonas.html" %}
     {% endwith %}
-    <button class="pub-btn" type="submit">Añadir zonas</button>
+    <button class="pub-btn" type="submit">Añadir</button>
   </form>
-  <script type="application/json" id="catalogo-zonas">{{ catalogo | tojson }}</script>
 </section>
 
-<section class="cfg">
-  <form method="post" class="cfg-form">
+<section class="pub-form">
+  <h2>Cómo te avisamos</h2>
+  <form method="post">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <article class="cfg-card">
-      <h3>Envío</h3>
-      <div class="cfg-grid">
-        <label class="cfg-toggle"><input type="checkbox" name="pausado" {% if pausado %}checked{% endif %}><span class="cfg-switch"></span><span><strong>Pausar todos los avisos</strong></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="aviso_inmediato" {% if usuario.aviso_inmediato is none or usuario.aviso_inmediato %}checked{% endif %}><span class="cfg-switch"></span><span><strong>Enviar al capturar</strong><small>~15 min</small></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="silenciar_finde" {% if usuario.silenciar_finde %}checked{% endif %}><span class="cfg-switch"></span><span><strong>Silenciar fin de semana</strong></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_programada" {% if usuario.alerta_programada is none or usuario.alerta_programada %}checked{% endif %}><span class="cfg-switch"></span><span><strong>Programados</strong></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_imprevista" {% if usuario.alerta_imprevista is none or usuario.alerta_imprevista %}checked{% endif %}><span class="cfg-switch"></span><span><strong>Imprevistos</strong></span></label>
-      </div>
-      <div class="cfg-row">
-        <div class="cfg-field"><label>No antes de</label><input type="time" name="ventana_inicio" value="{{ usuario.ventana_inicio or '' }}"></div>
-        <div class="cfg-field"><label>No después de</label><input type="time" name="ventana_fin" value="{{ usuario.ventana_fin or '' }}"></div>
-        <div class="cfg-field"><label>Tope al día</label><input type="number" name="max_avisos_dia" min="1" max="30" value="{{ usuario.max_avisos_dia or 8 }}"></div>
-      </div>
-      <p class="cfg-label">Formato</p>
-      <div class="cfg-seg">
-        <label><input type="radio" name="formato_correo" value="completo" {% if usuario.formato_correo != 'breve' %}checked{% endif %}><span>Completo</span></label>
-        <label><input type="radio" name="formato_correo" value="breve" {% if usuario.formato_correo == 'breve' %}checked{% endif %}><span>Breve</span></label>
-      </div>
-    </article>
-    <article class="cfg-card">
-      <h3>Informe periódico</h3>
-      <div class="cfg-field">
-        <label>Frecuencia</label>
-        <select name="resumen_frecuencia">
-          <option value="ninguno" {% if usuario.resumen_frecuencia == 'ninguno' %}selected{% endif %}>No enviar</option>
-          <option value="diario" {% if usuario.resumen_frecuencia == 'diario' %}selected{% endif %}>Diario</option>
-          <option value="semanal" {% if usuario.resumen_frecuencia == 'semanal' %}selected{% endif %}>Semanal (lunes)</option>
+    <div class="opciones-grid">
+      <label class="pub-check"><input type="checkbox" name="pausado" {% if pausado %}checked{% endif %}> Pausar todos los avisos</label>
+      <label class="pub-check"><input type="checkbox" name="aviso_inmediato" {% if usuario.aviso_inmediato is none or usuario.aviso_inmediato %}checked{% endif %}> Enviar al capturar (~15 min)</label>
+      <label class="pub-check"><input type="checkbox" name="silenciar_finde" {% if usuario.silenciar_finde %}checked{% endif %}> Silenciar fin de semana</label>
+      <label class="pub-check"><input type="checkbox" name="alerta_programada" {% if usuario.alerta_programada is none or usuario.alerta_programada %}checked{% endif %}> Programados</label>
+      <label class="pub-check"><input type="checkbox" name="alerta_imprevista" {% if usuario.alerta_imprevista is none or usuario.alerta_imprevista %}checked{% endif %}> Imprevistos</label>
+      <label class="pub-check"><input type="checkbox" name="informe_sin_cortes" {% if usuario.informe_sin_cortes is none or usuario.informe_sin_cortes %}checked{% endif %}> Informe aunque no haya cortes</label>
+    </div>
+    <div class="pub-filtros">
+      <div><label>No antes de</label><input type="time" name="ventana_inicio" value="{{ usuario.ventana_inicio or '' }}"></div>
+      <div><label>No después de</label><input type="time" name="ventana_fin" value="{{ usuario.ventana_fin or '' }}"></div>
+      <div><label>Máximo al día</label><input type="number" name="max_avisos_dia" min="1" max="30" value="{{ usuario.max_avisos_dia or 8 }}"></div>
+      <div>
+        <label>Formato</label>
+        <select name="formato_correo">
+          <option value="completo" {% if usuario.formato_correo != 'breve' %}selected{% endif %}>Completo</option>
+          <option value="breve" {% if usuario.formato_correo == 'breve' %}selected{% endif %}>Breve</option>
         </select>
       </div>
-      <label class="cfg-toggle"><input type="checkbox" name="informe_sin_cortes" {% if usuario.informe_sin_cortes is none or usuario.informe_sin_cortes %}checked{% endif %}><span class="cfg-switch"></span><span>Enviar aunque no haya cortes</span></label>
-      <p class="cfg-label">Horarios (Lima)</p>
-      <div class="cfg-hours">
-        {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
-        <label class="cfg-hour"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h in (usuario.horas_informe or '07:00') %}checked{% endif %}><span>{{ h }}</span></label>
-        {% endfor %}
-      </div>
-      <div class="cfg-field cfg-field-sm"><label>Otro</label><input type="time" name="hora_extra"></div>
-    </article>
-    {% if prefs %}
-    <article class="cfg-card">
-      <h3>Por zona</h3>
-      <div class="cfg-zonas-pref">
-      {% for p in prefs %}
-        <div class="cfg-zona-pref">
-          <strong>{{ p.nombre }}</strong>
-          <div class="cfg-mini-toggles">
-            <label class="cfg-toggle"><input type="checkbox" name="nueva_{{ p.id }}" {% if p.alerta_nueva %}checked{% endif %}><span class="cfg-switch"></span><span>Nueva</span></label>
-            <label class="cfg-toggle"><input type="checkbox" name="mod_{{ p.id }}" {% if p.alerta_modificada %}checked{% endif %}><span class="cfg-switch"></span><span>Cambio</span></label>
-            <label class="cfg-toggle"><input type="checkbox" name="can_{{ p.id }}" {% if p.alerta_cancelacion %}checked{% endif %}><span class="cfg-switch"></span><span>Cancelación</span></label>
-            <label class="cfg-toggle"><input type="checkbox" name="res_{{ p.id }}" {% if p.resumen_diario %}checked{% endif %}><span class="cfg-switch"></span><span>Informe</span></label>
-            <label class="cfg-toggle"><input type="checkbox" name="pau_{{ p.id }}" {% if p.pausada %}checked{% endif %}><span class="cfg-switch"></span><span>Pausar</span></label>
-          </div>
-        </div>
-      {% endfor %}
-      </div>
-    </article>
-    {% endif %}
-    <div class="cfg-foot">
-      <button class="pub-btn cfg-submit" type="submit">Guardar preferencias</button>
     </div>
+    <label>Informe periódico</label>
+    <select name="resumen_frecuencia">
+      <option value="ninguno" {% if usuario.resumen_frecuencia == 'ninguno' %}selected{% endif %}>No enviar</option>
+      <option value="diario" {% if usuario.resumen_frecuencia == 'diario' %}selected{% endif %}>Diario</option>
+      <option value="semanal" {% if usuario.resumen_frecuencia == 'semanal' %}selected{% endif %}>Semanal (lunes)</option>
+    </select>
+    <p class="zona-tit">Horarios del informe (Lima)</p>
+    <div class="hora-row">
+      {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
+      <label class="pub-check hora-chip"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h in (usuario.horas_informe or '07:00') %}checked{% endif %}> {{ h }}</label>
+      {% endfor %}
+    </div>
+    <label>Otro horario</label>
+    <input type="time" name="hora_extra">
+    {% if prefs %}
+    <p class="zona-tit">Por zona</p>
+    <table class="pub-table">
+      <thead><tr><th>Zona</th><th>Nueva</th><th>Cambio</th><th>Cancelación</th><th>Informe</th><th>Pausar</th></tr></thead>
+      <tbody>
+      {% for p in prefs %}
+        <tr>
+          <td>{{ p.nombre }}</td>
+          <td><input type="checkbox" name="nueva_{{ p.id }}" {% if p.alerta_nueva %}checked{% endif %}></td>
+          <td><input type="checkbox" name="mod_{{ p.id }}" {% if p.alerta_modificada %}checked{% endif %}></td>
+          <td><input type="checkbox" name="can_{{ p.id }}" {% if p.alerta_cancelacion %}checked{% endif %}></td>
+          <td><input type="checkbox" name="res_{{ p.id }}" {% if p.resumen_diario %}checked{% endif %}></td>
+          <td><input type="checkbox" name="pau_{{ p.id }}" {% if p.pausada %}checked{% endif %}></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    <button class="pub-btn" type="submit">Guardar preferencias</button>
   </form>
-  <p class="cfg-note"><a href="/baja/{{ baja_token }}">Cancelar definitivamente la suscripción</a></p>
+  <p class="pub-hint"><a href="/baja/{{ baja_token }}">Cancelar definitivamente la suscripción</a></p>
 </section>
 {% endblock %}

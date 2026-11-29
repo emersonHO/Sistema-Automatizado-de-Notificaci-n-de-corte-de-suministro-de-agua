@@ -220,7 +220,30 @@ textarea, input[type=email], select, input[type=text], input[type=password], inp
 .pub-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--cyan)); }
 .pub-barra-n { text-align: right; font-weight: 650; }
 .pub-grafana { width: 100%; min-height: 480px; border: 1px solid var(--line); border-radius: .8rem; }
-.pub-inline-form { display: inline; }
+.pub-form-destacado {
+  border-color: var(--cyan);
+  background: linear-gradient(180deg, #f4fbfc 0%, #fff 40%);
+}
+.zona-box { margin-top: .4rem; }
+.zona-grid { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+.zona-tit { font-weight: 700; color: var(--teal); margin: 1rem 0 .4rem; }
+.zona-lista {
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: #fbfefe;
+  max-height: 14rem;
+  overflow: auto;
+  padding: .4rem .6rem;
+  min-height: 6rem;
+}
+.zona-item { margin: .25rem 0; }
+.opciones { margin-top: 1rem; padding-top: .2rem; }
+.opciones-grid { display: grid; gap: .15rem .8rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.hora-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .3rem 0 .8rem; }
+.hora-chip { margin: 0; font-weight: 500; }
+@media (max-width: 720px) {
+  .zona-grid { grid-template-columns: 1fr; }
+}
 .cfg { margin: 0 0 2.4rem; }
 .cfg-hero h2 { font-size: 1.45rem; color: var(--teal); margin: 0 0 .4rem; }
 .cfg-hero p { color: var(--muted); margin: 0 0 1rem; max-width: 40rem; }

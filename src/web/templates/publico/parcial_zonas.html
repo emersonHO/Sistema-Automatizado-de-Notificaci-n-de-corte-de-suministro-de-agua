@@ -1,42 +1,32 @@
-<div class="cfg-block" data-catalogo-root>
-  <div class="cfg-field">
-    <label for="distrito">Distrito</label>
-    <select id="distrito" name="distrito" required data-catalogo-distrito>
-      <option value="">Elige Lima Metropolitana…</option>
-      {% for z in zonas %}
-      <option value="{{ z.id }}">{{ z.nombre }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <p class="cfg-note">Sectores y urbanizaciones salen de cortes ya publicados. Se actualizan solos cuando aparece uno nuevo. Puedes marcar varios.</p>
-  <div class="cfg-pickers">
-    <div class="cfg-picker">
-      <div class="cfg-picker-h">
-        <strong>Sectores</strong>
-        <span data-catalogo-n-sectores>0</span>
+<div class="zona-box" data-catalogo-root>
+  <label for="distrito">Distrito</label>
+  <select id="distrito" name="distrito" required data-catalogo-distrito>
+    <option value="">Selecciona tu distrito</option>
+    {% for z in zonas %}
+    <option value="{{ z.id }}">{{ z.nombre }}</option>
+    {% endfor %}
+  </select>
+  <p class="pub-hint">Al elegir el distrito se listan sectores y áreas ya publicados en cortes de esa zona. Puedes marcar varios.</p>
+  <div class="zona-grid">
+    <div>
+      <p class="zona-tit">Sectores <span data-catalogo-n-sectores></span></p>
+      <div class="zona-lista" data-catalogo-sectores>
+        <p class="pub-hint">Elige un distrito para ver sectores.</p>
       </div>
-      <input type="search" class="cfg-search" data-filtro-sectores placeholder="Buscar sector…" autocomplete="off">
-      <div class="cfg-tags" data-sel-sectores></div>
-      <div class="cfg-lista" data-catalogo-sectores></div>
-      <input id="sectores" name="sectores" type="text" placeholder="Otro número, ej. 168">
+      <label for="sectores">Otro sector</label>
+      <input id="sectores" name="sectores" type="text" placeholder="Ej. 168" maxlength="80">
     </div>
-    <div class="cfg-picker">
-      <div class="cfg-picker-h">
-        <strong>Áreas / urbanizaciones</strong>
-        <span data-catalogo-n-areas>0</span>
+    <div>
+      <p class="zona-tit">Áreas y urbanizaciones <span data-catalogo-n-areas></span></p>
+      <div class="zona-lista" data-catalogo-areas>
+        <p class="pub-hint">Urbanizaciones, A.H. y referencias de la fuente.</p>
       </div>
-      <input type="search" class="cfg-search" data-filtro-areas placeholder="Buscar área…" autocomplete="off">
-      <div class="cfg-tags" data-sel-areas></div>
-      <div class="cfg-lista" data-catalogo-areas></div>
-      <textarea id="areas" name="areas" rows="2" placeholder="Otra área que no esté en la lista"></textarea>
+      <label for="areas">Otra área</label>
+      <textarea id="areas" name="areas" rows="2" placeholder="Si no aparece en la lista"></textarea>
     </div>
   </div>
-  <label class="cfg-toggle">
+  <label class="pub-check">
     <input type="checkbox" name="todo_distrito" value="on">
-    <span class="cfg-switch" aria-hidden="true"></span>
-    <span>
-      <strong>Todo el distrito</strong>
-      <small>Avisos potenciales de cualquier corte del distrito, no solo tus sectores.</small>
-    </span>
+    También avisos de todo el distrito (potencial; no confirma tu vivienda)
   </label>
 </div>

@@ -1,13 +1,9 @@
-<div class="cfg-block">
-  <p class="cfg-label">Horarios del informe (Lima)</p>
-  <p class="cfg-note">El envío sale cuando corre el ciclo (~15 min) y coincide la hora. Puedes marcar varios.</p>
-  <div class="cfg-hours">
-    {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
-    <label class="cfg-hour"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h == '07:00' %}checked{% endif %}><span>{{ h }}</span></label>
-    {% endfor %}
-  </div>
-  <div class="cfg-field cfg-field-sm">
-    <label>Otro horario</label>
-    <input type="time" name="hora_extra">
-  </div>
+<p class="zona-tit">Horarios del informe (hora Lima)</p>
+<p class="pub-hint">Se envía cuando corre el ciclo (~15 min) y coincide la hora.</p>
+<div class="hora-row">
+  {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
+  <label class="pub-check hora-chip"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h == '07:00' %}checked{% endif %}> {{ h }}</label>
+  {% endfor %}
 </div>
+<label>Otro horario</label>
+<input type="time" name="hora_extra">

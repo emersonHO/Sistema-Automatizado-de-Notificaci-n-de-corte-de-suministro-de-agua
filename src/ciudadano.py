@@ -622,6 +622,23 @@ def enviar_informe_ahora(usuario_id: int, conexion, *, minutos_espera: int = 15)
     return {"ok": True, "coincidencias": informe["total"]}
 
 
+def enviar_informe_por_correo(correo: str, conexion, *, minutos_espera: int = 15) -> dict:
+    correo = (correo or "").strip().lower()
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            """
+            SELECT id FROM usuarios
+            WHERE lower(correo) = %s AND activo AND correo_confirmado
+            """,
+            (correo,),
+        )
+        fila = cursor.fetchone()
+    if not fila:
+        return {"ok": True, "mensaje": MENSAJE_GENERICO}
+    enviar_informe_ahora(fila["id"], conexion, minutos_espera=minutos_espera)
+    return {"ok": True, "mensaje": MENSAJE_GENERICO}
+
+
 def pedir_acceso(correo: str, conexion) -> dict:
     correo = (correo or "").strip().lower()
     with conexion.cursor(row_factory=dict_row) as cursor:

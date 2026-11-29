@@ -48,80 +48,61 @@
   <article class="pub-card"><h2>3. Confirma el correo</h2><p>Hasta que pulses el enlace, no activamos avisos. El enlace caduca. Revisa también no deseados.</p></article>
 </section>
 
-<section class="cfg" id="suscribir">
-  <header class="cfg-hero">
-    <p class="pub-kicker">Personaliza tus avisos</p>
-    <h2>Qué quieres que te llegue</h2>
-    <p>Elige zona, tipo de corte y horarios. Confirmamos el correo antes de activar nada. Una coincidencia no significa que tu casa esté sin agua.</p>
-  </header>
-  <ol class="cfg-steps" aria-hidden="true">
-    <li class="is-on"><span>1</span> Zona</li>
-    <li><span>2</span> Avisos</li>
-    <li><span>3</span> Informe</li>
-  </ol>
-  <form method="post" action="/suscribir" id="form-suscribir" class="cfg-form">
+<section class="pub-form" id="suscribir">
+  <h2>Recibir avisos por correo</h2>
+  <p class="pub-hint">Elige distrito, sectores y áreas. Te enviamos un enlace para confirmar. Una coincidencia no confirma que tu vivienda esté afectada.</p>
+  <form method="post" action="/suscribir" id="form-suscribir">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <p class="pub-hp" aria-hidden="true"><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></p>
-
-    <article class="cfg-card">
-      <h3>Tu correo y zona</h3>
-      <div class="cfg-field">
-        <label for="correo">Correo</label>
-        <input id="correo" name="correo" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="tu@correo.com">
+    <label for="correo">Correo electrónico</label>
+    <input id="correo" name="correo" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="tu@correo.com">
+    {% include "publico/parcial_zonas.html" %}
+    <div class="opciones">
+      <p class="zona-tit">Avisos inmediatos</p>
+      <div class="opciones-grid">
+        <label class="pub-check"><input type="checkbox" name="alerta_nueva" value="on" checked> Corte nuevo</label>
+        <label class="pub-check"><input type="checkbox" name="alerta_modificada" value="on" checked> Cambio relevante</label>
+        <label class="pub-check"><input type="checkbox" name="alerta_cancelacion" value="on"> Cancelación</label>
+        <label class="pub-check"><input type="checkbox" name="alerta_programada" value="on" checked> Programado</label>
+        <label class="pub-check"><input type="checkbox" name="alerta_imprevista" value="on" checked> Imprevisto</label>
+        <label class="pub-check"><input type="checkbox" name="aviso_inmediato" value="on" checked> Enviar al capturar (~15 min)</label>
+        <label class="pub-check"><input type="checkbox" name="silenciar_finde" value="on"> Silenciar sábado y domingo</label>
       </div>
-      {% include "publico/parcial_zonas.html" %}
-    </article>
-
-    <article class="cfg-card">
-      <h3>Qué avisos inmediatos</h3>
-      <div class="cfg-grid">
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_nueva" value="on" checked><span class="cfg-switch"></span><span><strong>Corte nuevo</strong><small>Cuando la fuente publica una interrupción nueva</small></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_modificada" value="on" checked><span class="cfg-switch"></span><span><strong>Cambio relevante</strong><small>Horario, zona o estado actualizado</small></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_cancelacion" value="on"><span class="cfg-switch"></span><span><strong>Cancelación</strong><small>Si la fuente informa que se levantó el corte</small></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_programada" value="on" checked><span class="cfg-switch"></span><span><strong>Programados</strong></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="alerta_imprevista" value="on" checked><span class="cfg-switch"></span><span><strong>Imprevistos</strong></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="aviso_inmediato" value="on" checked><span class="cfg-switch"></span><span><strong>Enviar al capturar</strong><small>Cada ~15 minutos si hay coincidencia</small></span></label>
-        <label class="cfg-toggle"><input type="checkbox" name="silenciar_finde" value="on"><span class="cfg-switch"></span><span><strong>Silenciar fin de semana</strong></span></label>
-      </div>
-      <div class="cfg-row">
-        <div class="cfg-field">
-          <label for="ventana_inicio">No antes de</label>
-          <input id="ventana_inicio" type="time" name="ventana_inicio">
-        </div>
-        <div class="cfg-field">
-          <label for="ventana_fin">No después de</label>
-          <input id="ventana_fin" type="time" name="ventana_fin">
-        </div>
-        <div class="cfg-field">
-          <label for="max_avisos_dia">Tope al día</label>
-          <input id="max_avisos_dia" type="number" name="max_avisos_dia" min="1" max="30" value="8">
+      <div class="pub-filtros">
+        <div><label for="ventana_inicio">No antes de</label><input id="ventana_inicio" type="time" name="ventana_inicio"></div>
+        <div><label for="ventana_fin">No después de</label><input id="ventana_fin" type="time" name="ventana_fin"></div>
+        <div><label for="max_avisos_dia">Máximo al día</label><input id="max_avisos_dia" type="number" name="max_avisos_dia" min="1" max="30" value="8"></div>
+        <div>
+          <label for="formato_correo">Formato</label>
+          <select id="formato_correo" name="formato_correo">
+            <option value="completo" selected>Completo</option>
+            <option value="breve">Breve</option>
+          </select>
         </div>
       </div>
-      <p class="cfg-label">Formato del correo</p>
-      <div class="cfg-seg">
-        <label><input type="radio" name="formato_correo" value="completo" checked><span>Completo</span></label>
-        <label><input type="radio" name="formato_correo" value="breve"><span>Breve</span></label>
-      </div>
-    </article>
-
-    <article class="cfg-card">
-      <h3>Informe periódico</h3>
-      <label class="cfg-toggle"><input type="checkbox" name="resumen_diario" value="on"><span class="cfg-switch"></span><span><strong>Quiero un informe por correo</strong><small>Además de los avisos sueltos</small></span></label>
+      <p class="zona-tit">Informe periódico</p>
+      <label class="pub-check"><input type="checkbox" name="resumen_diario" value="on"> Quiero un informe por correo (además de los avisos)</label>
       {% include "publico/parcial_horas.html" %}
-    </article>
-
-    <div class="cfg-foot">
-      <label class="cfg-toggle cfg-toggle-legal">
-        <input type="checkbox" name="consentimiento" value="on" required>
-        <span class="cfg-switch"></span>
-        <span>Acepto el <a href="/privacidad">aviso de privacidad</a> y recibir avisos informativos.</span>
-      </label>
-      <button class="pub-btn cfg-submit" type="submit" id="btn-suscribir">Registrarme y enviar confirmación</button>
     </div>
+    <label class="pub-check">
+      <input type="checkbox" name="consentimiento" value="on" required>
+      Acepto el <a href="/privacidad">aviso de privacidad</a> y recibir avisos en este correo.
+    </label>
+    <button class="pub-btn" type="submit" id="btn-suscribir">Registrarme y enviar confirmación</button>
   </form>
-  <p class="cfg-note">Si no llega el correo, revisa spam o usa «Reenviar» más abajo.</p>
 </section>
-<script type="application/json" id="catalogo-zonas">{{ catalogo | tojson }}</script>
+
+<section class="pub-form pub-form-destacado" id="reporte">
+  <h2>Reporte al instante</h2>
+  <p class="pub-hint">Si ya confirmaste tu correo, te enviamos ahora un informe con las coincidencias del lote actual. No hace falta esperar al próximo corte.</p>
+  <form method="post" action="/reporte-ahora">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="pub-hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></p>
+    <label for="correo-reporte">Correo confirmado</label>
+    <input id="correo-reporte" name="correo" type="email" required>
+    <button class="pub-btn" type="submit">Enviar reporte a mi correo ahora</button>
+  </form>
+</section>
 
 <section class="pub-form" id="cuenta">
   <h2>Ya tengo cuenta</h2>

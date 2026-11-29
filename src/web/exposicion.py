@@ -17,6 +17,7 @@ PREFIJOS_PUBLICOS = (
     "/estadisticas",
     "/catalogo-zonas.json",
     "/acceso",
+    "/reporte-ahora",
     "/static",
 )
 

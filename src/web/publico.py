@@ -24,6 +24,7 @@ from src.ciudadano import (
     cortes_de_interes,
     enviar_correo_alta,
     enviar_informe_ahora,
+    enviar_informe_por_correo,
     listar_prefs,
     pedir_acceso,
     quitar_suscripcion,
@@ -237,6 +238,34 @@ def acceso_post(request: Request, correo: str = Form(...), csrf: str = Form(""),
     enviar_correo_alta(resultado)
     request.session["flash"] = MENSAJE_GENERICO
     return RedirectResponse("/#cuenta", status_code=303)
+
+
+@router.post("/reporte-ahora")
+def reporte_ahora(
+    request: Request,
+    correo: str = Form(...),
+    csrf: str = Form(""),
+    website: str = Form(default=""),
+):
+    validar_csrf(request, csrf)
+    with conectar() as conexion:
+        if website.strip() or not permitir(conexion, f"reporte:{_ip(request)}", 4, 15):
+            conexion.commit()
+            request.session["flash"] = MENSAJE_GENERICO
+            return RedirectResponse("/#reporte", status_code=303)
+        try:
+            enviar_informe_por_correo(correo, conexion)
+            conexion.commit()
+        except ValueError as error:
+            conexion.rollback()
+            request.session["flash"] = str(error)
+            return RedirectResponse("/#reporte", status_code=303)
+        except Exception:
+            conexion.rollback()
+            request.session["flash"] = MENSAJE_GENERICO
+            return RedirectResponse("/#reporte", status_code=303)
+    request.session["flash"] = MENSAJE_GENERICO
+    return RedirectResponse("/#reporte", status_code=303)
 
 
 @router.get("/confirmar/{token}", response_class=HTMLResponse)
