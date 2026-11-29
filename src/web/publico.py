@@ -13,6 +13,7 @@ from src.url_publica import url_base
 from src.correo import advertencia_smtp_publico
 from src.observabilidad import estadisticas_publicas
 from src.web.consultas import listar_interrupciones
+from src.catalogo import catalogo_por_zona_id, parsear_horas_informe
 from src.ciudadano import (
     MENSAJE_GENERICO,
     actualizar_prefs,
@@ -22,6 +23,7 @@ from src.ciudadano import (
     construir_zonas_formulario,
     cortes_de_interes,
     enviar_correo_alta,
+    enviar_informe_ahora,
     listar_prefs,
     pedir_acceso,
     quitar_suscripcion,
@@ -71,6 +73,7 @@ def inicio(request: Request):
     with conectar() as conexion:
         zonas = [z for z in listar_zonas_lima(conexion) if z["tipo"] == "DISTRITO"]
         listado = listar_interrupciones(conexion, limite=8)
+        catalogo = catalogo_por_zona_id(conexion)
     return templates.TemplateResponse(
         "publico/inicio.html",
         _ctx(
@@ -78,6 +81,7 @@ def inicio(request: Request):
             zonas=zonas,
             recientes=listado["filas"],
             total_cortes=listado["total"],
+            catalogo=catalogo,
         ),
     )
 
@@ -97,6 +101,15 @@ def estadisticas(request: Request):
     )
 
 
+@router.get("/catalogo-zonas.json")
+def catalogo_zonas_json():
+    from fastapi.responses import JSONResponse
+
+    with conectar() as conexion:
+        datos = catalogo_por_zona_id(conexion)
+    return JSONResponse(datos)
+
+
 @router.get("/estadisticas.json")
 def estadisticas_json():
     from fastapi.responses import JSONResponse
@@ -114,8 +127,12 @@ def suscribir_post(
     distrito: str = Form(...),
     consentimiento: str = Form(default=""),
     todo_distrito: str = Form(default=""),
+    sector: list[str] = Form(default=[]),
+    area: list[str] = Form(default=[]),
     sectores: str = Form(default=""),
     areas: str = Form(default=""),
+    hora_informe: list[str] = Form(default=[]),
+    hora_extra: str = Form(default=""),
     alerta_nueva: str = Form(default=""),
     alerta_modificada: str = Form(default=""),
     alerta_cancelacion: str = Form(default=""),
@@ -144,8 +161,12 @@ def suscribir_post(
                 conexion,
                 distrito_id=distrito,
                 todo_distrito=todo_distrito in {"on", "true", "1"},
-                sectores=sectores,
-                areas=areas,
+                sectores=[*(sector or []), sectores],
+                areas=[*(area or []), areas],
+            )
+            horas = ",".join(
+                parsear_horas_informe(list(hora_informe or []) + [hora_extra])
+                or (["07:00"] if resumen_diario in {"on", "true", "1"} else [])
             )
             resultado = registrar_publico(
                 correo,
@@ -163,6 +184,7 @@ def suscribir_post(
                 silenciar_finde=silenciar_finde in {"on", "true", "1"},
                 formato_correo=formato_correo,
                 max_avisos_dia=int(max_avisos_dia or 8) if str(max_avisos_dia).isdigit() else 8,
+                horas_informe=horas or None,
                 conexion=conexion,
             )
             conexion.commit()
@@ -260,6 +282,7 @@ def cuenta_get(request: Request, token: str):
         prefs = listar_prefs(usuario["id"], conexion)
         distritos = [z for z in listar_zonas_lima(conexion) if z["tipo"] == "DISTRITO"]
         informe = cortes_de_interes(usuario["id"], conexion, limite=12)
+        catalogo = catalogo_por_zona_id(conexion)
     from src.tokens import firmar
 
     def _hhmm(valor):
@@ -283,6 +306,7 @@ def cuenta_get(request: Request, token: str):
             distritos=distritos,
             usuario=usuario,
             reciente_zona=informe,
+            catalogo=catalogo,
         ),
     )
 
@@ -325,6 +349,12 @@ async def cuenta_post(request: Request, token: str, csrf: str = Form("")):
                 "silenciar_finde": datos.get("silenciar_finde") == "on",
                 "formato_correo": str(datos.get("formato_correo") or "completo"),
                 "max_avisos_dia": int(datos.get("max_avisos_dia") or 8),
+                "horas_informe": ",".join(
+                    parsear_horas_informe(
+                        list(datos.getlist("hora_informe")) + [str(datos.get("hora_extra") or "")]
+                    )
+                    or ["07:00"]
+                ),
                 "suscripciones": subs,
             },
             conexion,
@@ -341,8 +371,12 @@ def cuenta_agregar_zona(
     csrf: str = Form(""),
     distrito: str = Form(...),
     todo_distrito: str = Form(default=""),
+    sector: list[str] = Form(default=[]),
+    area: list[str] = Form(default=[]),
     sectores: str = Form(default=""),
     areas: str = Form(default=""),
+    hora_informe: list[str] = Form(default=[]),
+    hora_extra: str = Form(default=""),
 ):
     validar_csrf(request, csrf)
     with conectar() as conexion:
@@ -354,8 +388,8 @@ def cuenta_agregar_zona(
                 conexion,
                 distrito_id=distrito,
                 todo_distrito=todo_distrito in {"on", "true", "1"},
-                sectores=sectores,
-                areas=areas,
+                sectores=[*(sector or []), sectores],
+                areas=[*(area or []), areas],
             )
             registrar_publico(
                 usuario["correo"],
@@ -388,6 +422,26 @@ def cuenta_quitar(
         conexion.commit()
     request.session["flash"] = "Zona retirada. Ya no recibirás avisos de esa coincidencia."
     return RedirectResponse(f"/cuenta/{token}", status_code=303)
+
+
+@router.post("/cuenta/{token}/informe/enviar")
+def cuenta_informe_enviar(request: Request, token: str, csrf: str = Form("")):
+    validar_csrf(request, csrf)
+    with conectar() as conexion:
+        usuario = usuario_por_token_gestion(token, conexion)
+        if not usuario:
+            return RedirectResponse("/", status_code=303)
+        try:
+            enviar_informe_ahora(usuario["id"], conexion)
+            conexion.commit()
+            request.session["flash"] = "Enviamos el informe a tu correo (revisa también spam)."
+        except ValueError as error:
+            conexion.rollback()
+            request.session["flash"] = str(error)
+        except Exception:
+            conexion.rollback()
+            request.session["flash"] = "No se pudo enviar el informe ahora. Inténtalo más tarde."
+    return RedirectResponse(f"/cuenta/{token}/informe", status_code=303)
 
 
 @router.get("/cuenta/{token}/informe", response_class=HTMLResponse)

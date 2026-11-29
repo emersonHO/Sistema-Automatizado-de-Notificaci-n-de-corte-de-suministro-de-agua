@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes operativos{% endblock %}
+{% block contenido %}
+<div class="op-head">
+  <div>
+    <p class="text-muted mb-1">Panel operador</p>
+    <h1 class="mb-0">Reportes</h1>
+  </div>
+  <a class="btn btn-outline-secondary" href="/metricas">Métricas técnicas</a>
+</div>
+<p class="text-muted">Cifras leídas de PostgreSQL. Grafana muestra series si configuró un dashboard público; no se inventan métricas.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card kpi p-3"><div class="text-muted">Usuarios</div><div class="fs-3">{{ reporte.usuarios.total or 0 }}</div><div class="small">Activos {{ reporte.usuarios.activos or 0 }} · confirmados {{ reporte.usuarios.confirmados or 0 }} · pausados {{ reporte.usuarios.pausados or 0 }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3"><div class="text-muted">Informes 14 días</div><div class="fs-3">{{ reporte.informes_14d }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3"><div class="text-muted">Distribución de zonas</div>{% for f in reporte.dist_zonas %}<div class="small">{{ f.tipo }}: {{ f.n }}</div>{% else %}<div class="small">Sin suscripciones</div>{% endfor %}</div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3"><div class="text-muted">Tipos de corte</div>{% for f in reporte.por_tipo[:4] %}<div class="small">{{ f.etiqueta }}: {{ f.n }}</div>{% endfor %}</div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <h2 class="h5">Cortes almacenados por distrito</h2>
+    {% for f in reporte.por_distrito %}
+    <div class="op-barra"><span>{{ f.etiqueta }}</span><i style="width:{{ f.pct }}%"></i><b>{{ f.n }}</b></div>
+    {% else %}<p class="text-muted">Sin cortes en la base.</p>{% endfor %}
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h5">Notificaciones por estado</h2>
+    {% for f in reporte.notif_estado %}
+    <div class="op-barra"><span>{{ f.estado }}</span><i style="width:{{ f.pct }}%"></i><b>{{ f.n }}</b></div>
+    {% else %}<p class="text-muted">Aún no hay outbox.</p>{% endfor %}
+    <h2 class="h5 mt-4">Outbox últimos 14 días</h2>
+    {% for f in reporte.notif_dias %}
+    <div class="op-barra"><span>{{ f.dia }}</span><i style="width:{{ f.pct }}%"></i><b>{{ f.n }}</b></div>
+    {% else %}<p class="text-muted">Sin actividad reciente.</p>{% endfor %}
+  </div>
+</div>
+
+<h2 class="h5 mt-4">Grafana</h2>
+{% if grafana_public_url %}
+<iframe class="op-grafana" title="Dashboard Grafana" src="{{ grafana_public_url }}" loading="lazy"></iframe>
+{% else %}
+<p class="text-muted">En local: <a href="http://127.0.0.1:3000" target="_blank" rel="noopener">http://127.0.0.1:3000</a> (Compose). En Render Free Grafana no se hospeda: publique un dashboard en Grafana Cloud y ponga la URL en <code>GRAFANA_PUBLIC_URL</code>.</p>
+{% endif %}
+{% endblock %}

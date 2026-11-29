@@ -317,6 +317,160 @@ def sondear_url(url: str, timeout: float = 1.5) -> dict:
         }
 
 
+def reporte_operativo(conexion) -> dict:
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            """
+            SELECT COALESCE(municipalidad, 'Sin distrito') AS etiqueta, COUNT(*) AS n
+            FROM interrupciones
+            WHERE ambito_lima IS TRUE
+            GROUP BY 1
+            ORDER BY n DESC
+            LIMIT 12
+            """
+        )
+        por_distrito = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT COALESCE(tipo_incid, 's/d') AS etiqueta, COUNT(*) AS n
+            FROM interrupciones
+            GROUP BY 1
+            ORDER BY n DESC
+            """
+        )
+        por_tipo = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT estado, COUNT(*) AS n
+            FROM notificaciones
+            GROUP BY estado
+            ORDER BY n DESC
+            """
+        )
+        notif_estado = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT (creada_en AT TIME ZONE 'UTC')::date AS dia, COUNT(*) AS n
+            FROM notificaciones
+            WHERE creada_en >= NOW() - INTERVAL '14 days'
+            GROUP BY 1
+            ORDER BY 1
+            """
+        )
+        notif_dias = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT z.tipo, COUNT(*) AS n
+            FROM suscripciones s
+            JOIN zonas z ON z.id = s.zona_id
+            WHERE s.activa AND s.baja_en IS NULL
+            GROUP BY z.tipo
+            ORDER BY n DESC
+            """
+        )
+        dist_zonas = list(cursor.fetchall())
+        cursor.execute(
+            """
+            SELECT COUNT(*) FILTER (WHERE activo) AS activos,
+                   COUNT(*) FILTER (WHERE correo_confirmado) AS confirmados,
+                   COUNT(*) FILTER (WHERE pausado) AS pausados,
+                   COUNT(*) AS total
+            FROM usuarios
+            """
+        )
+        usuarios = dict(cursor.fetchone() or {})
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS n FROM resumenes_enviados
+            WHERE creado_en >= NOW() - INTERVAL '14 days'
+            """
+        )
+        informes_14d = cursor.fetchone()["n"]
+        max_d = max((int(f["n"]) for f in por_distrito), default=1) or 1
+        max_n = max((int(f["n"]) for f in notif_estado), default=1) or 1
+        max_dia = max((int(f["n"]) for f in notif_dias), default=1) or 1
+        for fila in por_distrito:
+            fila["pct"] = round(100 * int(fila["n"]) / max_d)
+        for fila in notif_estado:
+            fila["pct"] = round(100 * int(fila["n"]) / max_n)
+        for fila in notif_dias:
+            fila["pct"] = round(100 * int(fila["n"]) / max_dia)
+            fila["dia"] = str(fila["dia"])
+    return {
+        "por_distrito": por_distrito,
+        "por_tipo": por_tipo,
+        "notif_estado": notif_estado,
+        "notif_dias": notif_dias,
+        "dist_zonas": dist_zonas,
+        "usuarios": usuarios,
+        "informes_14d": informes_14d,
+    }
+
+
+def listar_usuarios_operador(conexion, q: str | None = None, limite=200):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        if q and q.strip():
+            cursor.execute(
+                """
+                SELECT u.id, u.correo, u.correo_confirmado, u.activo, u.pausado,
+                       u.creado_en, u.resumen_frecuencia, u.formato_correo,
+                       u.max_avisos_dia, u.horas_informe,
+                       COUNT(s.id) FILTER (WHERE s.activa AND s.baja_en IS NULL) AS zonas
+                FROM usuarios u
+                LEFT JOIN suscripciones s ON s.usuario_id = u.id
+                WHERE u.correo ILIKE %s
+                GROUP BY u.id
+                ORDER BY u.id DESC
+                LIMIT %s
+                """,
+                ("%" + q.strip()[:80] + "%", limite),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT u.id, u.correo, u.correo_confirmado, u.activo, u.pausado,
+                       u.creado_en, u.resumen_frecuencia, u.formato_correo,
+                       u.max_avisos_dia, u.horas_informe,
+                       COUNT(s.id) FILTER (WHERE s.activa AND s.baja_en IS NULL) AS zonas
+                FROM usuarios u
+                LEFT JOIN suscripciones s ON s.usuario_id = u.id
+                GROUP BY u.id
+                ORDER BY u.id DESC
+                LIMIT %s
+                """,
+                (limite,),
+            )
+        return list(cursor.fetchall())
+
+
+def usuario_operador(conexion, usuario_id: int):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            """
+            SELECT id, correo, correo_confirmado, activo, pausado, creado_en,
+                   resumen_frecuencia, formato_correo, max_avisos_dia, horas_informe,
+                   aviso_inmediato, silenciar_finde, alerta_programada, alerta_imprevista
+            FROM usuarios WHERE id = %s
+            """,
+            (usuario_id,),
+        )
+        usuario = cursor.fetchone()
+        if not usuario:
+            return None
+        cursor.execute(
+            """
+            SELECT s.id, s.activa, s.confirmada, s.pausada, z.tipo, z.nombre, z.distrito_padre
+            FROM suscripciones s
+            JOIN zonas z ON z.id = s.zona_id
+            WHERE s.usuario_id = %s
+            ORDER BY s.id
+            """,
+            (usuario_id,),
+        )
+        usuario["suscripciones"] = list(cursor.fetchall())
+        return usuario
+
+
 def intentos_de(conexion, notificacion_id: int):
     with conexion.cursor(row_factory=dict_row) as cursor:
         cursor.execute(

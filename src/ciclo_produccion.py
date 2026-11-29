@@ -58,11 +58,23 @@ def ejecutar_ciclo(
             break
         notificaciones += 1
 
+    informes = {"enviados": 0, "omitidos": 0}
+    try:
+        from src.db import conectar
+        from src.resumenes import generar_resumenes
+
+        with conectar() as conexion:
+            informes = generar_resumenes(conexion, tipo="diario")
+            conexion.commit()
+    except Exception:
+        logger.exception("No se pudieron generar informes horarios en este ciclo")
+
     return {
         "ok": True,
         "solicitud": solicitud,
         "pipelines_procesados": pipelines,
         "lotes_notificacion": notificaciones,
+        "informes": informes,
     }
 
 

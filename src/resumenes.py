@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from psycopg.rows import dict_row
 
+from src.catalogo import hora_en_ventana, parsear_horas_informe
 from src.config import ZONA_SISTEMA
 from src.url_publica import url_base
 from src.ciudadano import _enviar_transaccional
@@ -26,7 +27,8 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
         cursor.execute(
             """
             SELECT DISTINCT u.id, u.correo, COALESCE(u.resumen_frecuencia, 'ninguno') AS frecuencia,
-                   COALESCE(u.informe_sin_cortes, TRUE) AS informe_sin_cortes
+                   COALESCE(u.informe_sin_cortes, TRUE) AS informe_sin_cortes,
+                   COALESCE(u.horas_informe, '07:00') AS horas_informe
             FROM suscripciones s
             JOIN usuarios u ON u.id = s.usuario_id
             WHERE s.activa AND s.confirmada
@@ -74,6 +76,15 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
             if not any(s.get("resumen_diario") for s in por_usuario.get(uid, [])):
                 omitidos += 1
                 continue
+        horas = parsear_horas_informe(usuario.get("horas_informe")) or ["07:00"]
+        if tipo_hoy.startswith("diario"):
+            coinciden = [h for h in horas if hora_en_ventana(h, ahora)]
+            if not coinciden:
+                omitidos += 1
+                continue
+            tipo_slot = f"diario:{coinciden[0]}"
+        else:
+            tipo_slot = tipo_hoy
         with conexion.cursor() as cursor:
             cursor.execute(
                 """
@@ -82,7 +93,7 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
                 ON CONFLICT (usuario_id, fecha_local, tipo) DO NOTHING
                 RETURNING id
                 """,
-                (uid, dia, tipo_hoy),
+                (uid, dia, tipo_slot),
             )
             if cursor.fetchone() is None:
                 omitidos += 1
@@ -121,7 +132,7 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
                     SET estado = 'OMITIDA', detalle = 'sin cortes y usuario no pidió informe vacío'
                     WHERE usuario_id = %s AND fecha_local = %s AND tipo = %s
                     """,
-                    (uid, dia, tipo_hoy),
+                    (uid, dia, tipo_slot),
                 )
             omitidos += 1
             continue
@@ -142,7 +153,7 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
                     UPDATE resumenes_enviados
                     SET estado = %s WHERE usuario_id = %s AND fecha_local = %s AND tipo = %s
                     """,
-                    (estado, uid, dia, tipo_hoy),
+                    (estado, uid, dia, tipo_slot),
                 )
             enviados += 1
         except Exception as error:
@@ -153,7 +164,7 @@ def generar_resumenes(conexion, fecha: date | None = None, tipo: str | None = No
                     SET estado = 'FALLIDA', detalle = %s
                     WHERE usuario_id = %s AND fecha_local = %s AND tipo = %s
                     """,
-                    (str(error)[:500], uid, dia, tipo_hoy),
+                    (str(error)[:500], uid, dia, tipo_slot),
                 )
     return {
         "enviados": enviados,

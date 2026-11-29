@@ -45,6 +45,7 @@ def normalizar_handler(ruta: str) -> str:
         return "inicio"
     if partes[0] in {
         "estadisticas",
+        "catalogo-zonas.json",
         "interrupciones",
         "notificaciones",
         "ejecuciones",

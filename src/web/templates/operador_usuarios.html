@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<div class="op-head">
+  <div>
+    <p class="text-muted mb-1">Ciudadanos</p>
+    <h1 class="mb-0">Usuarios</h1>
+  </div>
+</div>
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Buscar por correo"></div>
+  <div class="col-md-2"><button class="btn btn-primary" type="submit">Buscar</button></div>
+</form>
+
+<div class="card p-3 mb-4">
+  <h2 class="h5">Registrar usuario</h2>
+  <form method="post" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="col-md-4">
+      <label class="form-label">Correo</label>
+      <input class="form-control" type="email" name="correo" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Distrito inicial</label>
+      <select class="form-select" name="distrito" required>
+        <option value="">Selecciona…</option>
+        {% for z in distritos %}<option value="{{ z.id }}">{{ z.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label d-block">Confirmar ya</label>
+      <input type="checkbox" name="confirmar" value="on">
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary" type="submit">Crear</button></div>
+  </form>
+  <p class="small text-muted mb-0 mt-2">Si no marca «Confirmar ya», el ciudadano debe usar el enlace de correo. El distrito inicial es suscripción DISTRITO (avisos potenciales de todo el distrito).</p>
+</div>
+
+<div class="table-responsive">
+<table class="table table-sm table-striped">
+  <thead><tr><th>Id</th><th>Correo</th><th>Estado</th><th>Zonas</th><th>Informe</th><th></th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td>{{ f.id }}</td>
+      <td>{{ f.correo }}</td>
+      <td>
+        {% if f.activo %}activo{% else %}baja{% endif %}
+        {% if f.correo_confirmado %} · confirmado{% else %} · pendiente{% endif %}
+        {% if f.pausado %} · pausado{% endif %}
+      </td>
+      <td>{{ f.zonas }}</td>
+      <td>{{ f.resumen_frecuencia }} {{ f.horas_informe or '' }}</td>
+      <td><a href="/admin/usuarios/{{ f.id }}">Editar</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="text-muted">No hay usuarios.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

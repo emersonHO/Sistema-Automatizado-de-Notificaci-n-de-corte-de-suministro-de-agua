@@ -14,6 +14,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from src.config import (
     EN_RENDER,
+    GRAFANA_PUBLIC_URL,
     PROTEGER_METRICS,
     SESSION_HTTPS,
     SESSION_SECRET,
@@ -48,6 +49,7 @@ from src.web.consultas import (
 from src.web.cabeceras import CabecerasSeguridad
 from src.web.exposicion import FiltroTunelPublico
 from src.web.interno import router as router_interno
+from src.web.operador import router as router_operador
 from src.web.publico import router as router_publico
 from src.web.seguridad import (
     admin_requerido,
@@ -90,6 +92,7 @@ if TRUST_PROXY:
 
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 app.include_router(router_publico)
+app.include_router(router_operador)
 app.include_router(router_interno)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 if STATIC_DIR.exists():
@@ -125,6 +128,7 @@ def _ctx(request: Request, **kwargs):
         "csrf": csrf_token(request),
         "flash": flash,
         "nav_actual": request.url.path,
+        "grafana_public_url": GRAFANA_PUBLIC_URL,
     }
     datos.update(kwargs)
     return datos

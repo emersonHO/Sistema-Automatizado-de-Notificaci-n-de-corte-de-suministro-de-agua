@@ -15,6 +15,7 @@ PREFIJOS_PUBLICOS = (
     "/privacidad",
     "/interrupciones",
     "/estadisticas",
+    "/catalogo-zonas.json",
     "/acceso",
     "/static",
 )

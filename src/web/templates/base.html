@@ -19,17 +19,24 @@
         <li class="nav-item"><a class="nav-link" href="/">Inicio</a></li>
         {% if es_admin %}
         <li class="nav-item"><a class="nav-link" href="/admin">Resumen</a></li>
+        <li class="nav-item"><a class="nav-link" href="/admin/reportes">Reportes</a></li>
+        <li class="nav-item"><a class="nav-link" href="/admin/usuarios">Usuarios</a></li>
         {% endif %}
         <li class="nav-item"><a class="nav-link" href="/interrupciones">Interrupciones</a></li>
         <li class="nav-item"><a class="nav-link" href="/#suscribir">Suscribirse</a></li>
         {% if es_admin %}
-        <li class="nav-item"><a class="nav-link" href="/ejecuciones">Ejecuciones</a></li>
-        <li class="nav-item"><a class="nav-link" href="/solicitudes">Solicitudes</a></li>
-        <li class="nav-item"><a class="nav-link" href="/notificaciones">Notificaciones</a></li>
-        <li class="nav-item"><a class="nav-link" href="/destinatarios">Destinatarios</a></li>
-        <li class="nav-item"><a class="nav-link" href="/auditoria">Auditoría</a></li>
-        <li class="nav-item"><a class="nav-link" href="/metricas">Métricas</a></li>
-        <li class="nav-item"><a class="nav-link" href="/estado">Servicios</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Operación</a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/ejecuciones">Ejecuciones</a></li>
+            <li><a class="dropdown-item" href="/solicitudes">Solicitudes</a></li>
+            <li><a class="dropdown-item" href="/notificaciones">Notificaciones</a></li>
+            <li><a class="dropdown-item" href="/destinatarios">Destinatarios</a></li>
+            <li><a class="dropdown-item" href="/auditoria">Auditoría</a></li>
+            <li><a class="dropdown-item" href="/metricas">Métricas</a></li>
+            <li><a class="dropdown-item" href="/estado">Servicios</a></li>
+          </ul>
+        </li>
         {% endif %}
         {% if auth_activa and es_admin %}
         <li class="nav-item">

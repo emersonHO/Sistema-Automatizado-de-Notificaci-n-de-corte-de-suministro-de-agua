@@ -1,0 +1,54 @@
+from src.catalogo import catalogo_por_zona_id, hora_en_ventana, parsear_horas_informe
+from src.ciudadano import construir_zonas_formulario
+
+
+def test_parsear_horas_informe():
+    assert parsear_horas_informe("07:00, 19:00") == ["07:00", "19:00"]
+    assert parsear_horas_informe("25:00") == []
+    assert len(parsear_horas_informe("06:00,07:00,08:00,12:00,18:00")) == 4
+
+
+def test_hora_en_ventana():
+    from datetime import datetime
+
+    ahora = datetime(2026, 11, 29, 7, 5)
+    assert hora_en_ventana("07:00", ahora)
+    assert not hora_en_ventana("19:00", ahora)
+
+
+def test_catalogo_desde_lote(conexion):
+    with conexion.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO interrupciones (
+                id, municipalidad, municipalidad_normalizada, areas_afectadas,
+                infor_web, ambito_lima, datos, hash_origen
+            ) VALUES (
+                900001, 'Independencia', 'INDEPENDENCIA',
+                'Urb. Santa Aurelia; A.H. El Amauta',
+                'Sectores 168 y 212', TRUE, '{}'::jsonb, repeat('0', 64)
+            )
+            """
+        )
+    conexion.commit()
+    catalogo = catalogo_por_zona_id(conexion)
+    indep = next(v for v in catalogo.values() if v["nombre"].upper().startswith("INDEPENDENCIA"))
+    assert "168" in indep["sectores"]
+    assert "212" in indep["sectores"]
+    assert any("Aurelia" in a or "AURELIA" in a.upper() for a in indep["areas"])
+
+
+def test_construir_zonas_multi(conexion):
+    from src.suscripciones import listar_zonas_lima
+
+    distritos = [z for z in listar_zonas_lima(conexion) if z["tipo"] == "DISTRITO"]
+    did = str(distritos[0]["id"])
+    zonas = construir_zonas_formulario(
+        conexion,
+        distrito_id=did,
+        todo_distrito=False,
+        sectores=["168", "212"],
+        areas=["Urb. Demo", "A.H. Prueba"],
+    )
+    assert any(z.get("tipo") == "SECTOR" for z in zonas)
+    assert sum(1 for z in zonas if z.get("tipo") == "AREA") == 2

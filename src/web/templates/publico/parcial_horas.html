@@ -1,0 +1,11 @@
+<fieldset class="pub-fieldset">
+  <legend>Horarios del informe periódico (hora Lima)</legend>
+  <p class="pub-hint">Si eliges informe diario, se envía en estos horarios (el ciclo corre cada ~15 min). Puedes marcar varios.</p>
+  <div class="pub-chips pub-chips-horas">
+    {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
+    <label class="pub-chip-opt"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h == '07:00' %}checked{% endif %}> {{ h }}</label>
+    {% endfor %}
+  </div>
+  <label>Otro horario</label>
+  <input type="time" name="hora_extra">
+</fieldset>

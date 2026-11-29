@@ -1,0 +1,32 @@
+<div class="pub-picker" data-catalogo-root>
+  <label for="distrito">Distrito de Lima Metropolitana</label>
+  <select id="distrito" name="distrito" required data-catalogo-distrito>
+    <option value="">Selecciona tu distrito</option>
+    {% for z in zonas %}
+    <option value="{{ z.id }}">{{ z.nombre }}</option>
+    {% endfor %}
+  </select>
+  <p class="pub-hint">Los sectores y áreas salen de lo que ya publicó la fuente en este sistema. Puedes marcar varios y añadir otros si no aparecen.</p>
+  <div class="pub-picker-cols">
+    <div>
+      <p class="pub-picker-tit">Sectores publicados</p>
+      <div class="pub-chips" data-catalogo-sectores>
+        <p class="pub-hint">Elige un distrito para ver sectores.</p>
+      </div>
+      <label for="sectores">Otros sectores (coma)</label>
+      <input id="sectores" name="sectores" type="text" placeholder="p. ej. 168, 212" maxlength="80">
+    </div>
+    <div>
+      <p class="pub-picker-tit">Áreas publicadas</p>
+      <div class="pub-chips" data-catalogo-areas>
+        <p class="pub-hint">Urbanizaciones, A.H. y referencias del lote almacenado.</p>
+      </div>
+      <label for="areas">Otras áreas (una por línea)</label>
+      <textarea id="areas" name="areas" rows="3" placeholder="Urb. Santa Aurelia"></textarea>
+    </div>
+  </div>
+  <label class="pub-check">
+    <input type="checkbox" name="todo_distrito" value="on">
+    También quiero avisos de <strong>todo el distrito</strong> (potencial, no confirma tu vivienda)
+  </label>
+</div>

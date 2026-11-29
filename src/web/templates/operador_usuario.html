@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Usuario {{ usuario.id }}{% endblock %}
+{% block contenido %}
+<p><a href="/admin/usuarios">← Usuarios</a></p>
+<h1>Usuario #{{ usuario.id }}</h1>
+<p class="text-muted">{{ usuario.correo }} · creado {{ usuario.creado_en }}</p>
+
+<form method="post" class="card p-3 mb-4">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Activo</label><br><input type="checkbox" name="activo" {% if usuario.activo %}checked{% endif %}></div>
+    <div class="col-md-3"><label class="form-label">Pausado</label><br><input type="checkbox" name="pausado" {% if usuario.pausado %}checked{% endif %}></div>
+    <div class="col-md-3"><label class="form-label">Confirmado</label><br><input type="checkbox" name="correo_confirmado" {% if usuario.correo_confirmado %}checked{% endif %}></div>
+    <div class="col-md-3">
+      <label class="form-label">Máx. avisos/día</label>
+      <input class="form-control" type="number" name="max_avisos_dia" min="1" max="30" value="{{ usuario.max_avisos_dia or 8 }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Informe</label>
+      <select class="form-select" name="resumen_frecuencia">
+        <option value="ninguno" {% if usuario.resumen_frecuencia == 'ninguno' %}selected{% endif %}>Ninguno</option>
+        <option value="diario" {% if usuario.resumen_frecuencia == 'diario' %}selected{% endif %}>Diario</option>
+        <option value="semanal" {% if usuario.resumen_frecuencia == 'semanal' %}selected{% endif %}>Semanal</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Horarios informe (HH:MM, coma)</label>
+      <input class="form-control" name="horas_informe" value="{{ usuario.horas_informe or '07:00' }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Formato</label>
+      <select class="form-select" name="formato_correo">
+        <option value="completo" {% if usuario.formato_correo != 'breve' %}selected{% endif %}>Completo</option>
+        <option value="breve" {% if usuario.formato_correo == 'breve' %}selected{% endif %}>Breve</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-primary mt-3" type="submit">Guardar</button>
+</form>
+
+<h2 class="h5">Suscripciones</h2>
+<table class="table table-sm">
+  <thead><tr><th>Id</th><th>Zona</th><th>Tipo</th><th>Activa</th><th>Pausada</th></tr></thead>
+  <tbody>
+  {% for s in usuario.suscripciones %}
+    <tr>
+      <td>{{ s.id }}</td>
+      <td>{{ s.nombre }}{% if s.distrito_padre %} · {{ s.distrito_padre }}{% endif %}</td>
+      <td>{{ s.tipo }}</td>
+      <td>{{ s.activa }}</td>
+      <td>{{ s.pausada }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="text-muted">Sin zonas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<form method="post" action="/admin/usuarios/{{ usuario.id }}/eliminar" onsubmit="return confirm('¿Desactivar este usuario y dar de baja sus zonas?');">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn btn-outline-danger" type="submit">Dar de baja</button>
+</form>
+{% endblock %}

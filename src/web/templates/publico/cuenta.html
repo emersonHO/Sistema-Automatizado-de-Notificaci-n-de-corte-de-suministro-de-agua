@@ -7,6 +7,10 @@
   <p>Correo {{ correo }}. Puedes cambiar zonas, horarios e informes cuando quieras. Una coincidencia no confirma que tu vivienda esté afectada.</p>
   <p class="pub-cta">
     <a class="pub-btn" href="/cuenta/{{ token }}/informe">Informe de mi zona</a>
+    <form method="post" action="/cuenta/{{ token }}/informe/enviar" class="pub-inline-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pub-btn pub-btn-sec" type="submit">Enviar informe a mi correo ahora</button>
+    </form>
     <a class="pub-btn pub-btn-sec" href="/interrupciones">Ver listado público</a>
   </p>
 </section>
@@ -52,20 +56,12 @@
   <h3>Añadir zona</h3>
   <form method="post" action="/cuenta/{{ token }}/zonas">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Distrito</label>
-    <select name="distrito" required>
-      <option value="">Selecciona…</option>
-      {% for z in distritos %}
-      <option value="{{ z.id }}">{{ z.nombre }}</option>
-      {% endfor %}
-    </select>
-    <label>Sectores (coma)</label>
-    <input type="text" name="sectores" placeholder="168, 212">
-    <label>Áreas (una por línea)</label>
-    <textarea name="areas" rows="2"></textarea>
-    <label class="pub-check"><input type="checkbox" name="todo_distrito" value="on"> Incluir todo el distrito</label>
+    {% with zonas=distritos %}
+    {% include "publico/parcial_zonas.html" %}
+    {% endwith %}
     <button class="pub-btn" type="submit">Añadir</button>
   </form>
+  <script type="application/json" id="catalogo-zonas">{{ catalogo | tojson }}</script>
 </section>
 
 <section class="pub-form">
@@ -91,6 +87,16 @@
       <option value="diario" {% if usuario.resumen_frecuencia == 'diario' %}selected{% endif %}>Diario (incluye «sin cortes» si lo pides)</option>
       <option value="semanal" {% if usuario.resumen_frecuencia == 'semanal' %}selected{% endif %}>Semanal (lunes)</option>
     </select>
+    <fieldset class="pub-fieldset">
+      <legend>Horarios fijos del informe (Lima)</legend>
+      <div class="pub-chips pub-chips-horas">
+        {% for h in ['06:00','07:00','08:00','12:00','18:00','19:00','21:00'] %}
+        <label class="pub-chip-opt"><input type="checkbox" name="hora_informe" value="{{ h }}" {% if h in (usuario.horas_informe or '07:00') %}checked{% endif %}> {{ h }}</label>
+        {% endfor %}
+      </div>
+      <label>Otro horario</label>
+      <input type="time" name="hora_extra">
+    </fieldset>
     <label class="pub-check"><input type="checkbox" name="informe_sin_cortes" {% if usuario.informe_sin_cortes is none or usuario.informe_sin_cortes %}checked{% endif %}> Quiero el informe aunque no haya cortes en mis zonas</label>
     <label class="pub-check"><input type="checkbox" name="alerta_programada" {% if usuario.alerta_programada is none or usuario.alerta_programada %}checked{% endif %}> Cortes programados</label>
     <label class="pub-check"><input type="checkbox" name="alerta_imprevista" {% if usuario.alerta_imprevista is none or usuario.alerta_imprevista %}checked{% endif %}> Cortes imprevistos</label>

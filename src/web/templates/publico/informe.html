@@ -5,8 +5,14 @@
   <p class="pub-kicker">Informe territorial</p>
   <h1>Situación de tus zonas de interés</h1>
   <p class="pub-hint">Correo {{ correo }}. Fuente pública de un tercero, no es canal oficial. Actualizado con el lote almacenado en este sistema. No confirma predios.</p>
-  <p><a class="pub-btn pub-btn-sec" href="/cuenta/{{ token }}">Volver a la cuenta</a>
-     <button class="pub-btn" type="button" onclick="window.print()">Imprimir o guardar PDF</button></p>
+  <p class="pub-cta">
+    <a class="pub-btn pub-btn-sec" href="/cuenta/{{ token }}">Volver a la cuenta</a>
+    <form method="post" action="/cuenta/{{ token }}/informe/enviar" class="pub-inline-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pub-btn" type="submit">Enviar este informe a mi correo</button>
+    </form>
+    <button class="pub-btn pub-btn-sec" type="button" onclick="window.print()">Imprimir o guardar PDF</button>
+  </p>
 
   <h2>Zonas suscritas</h2>
   <ul>

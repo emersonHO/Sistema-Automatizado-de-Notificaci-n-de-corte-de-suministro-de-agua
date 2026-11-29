@@ -2,6 +2,11 @@
 {% block titulo %}Observabilidad{% endblock %}
 {% block contenido %}
 <h1>Observabilidad y métricas</h1>
+{% if grafana_public_url %}
+<iframe class="op-grafana mb-4" title="Grafana" src="{{ grafana_public_url }}" loading="lazy"></iframe>
+{% else %}
+<p class="text-muted">Grafana local: <a href="http://127.0.0.1:3000" target="_blank" rel="noopener">:3000</a>. En producción use <code>GRAFANA_PUBLIC_URL</code>.</p>
+{% endif %}
 <p class="text-muted">Cifras calculadas desde PostgreSQL en UTC. <strong>SIMULADA</strong> no es un correo enviado. <strong>COMPLETADO_INCOMPLETO</strong> no se cuenta como ERROR.</p>
 <p class="small">Generado: {{ obs.generado_utc or '—' }} · Zona de timestamps: {{ obs.zona_timestamps or 'UTC' }}</p>
 

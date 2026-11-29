@@ -56,22 +56,7 @@
     <p class="pub-hp" aria-hidden="true"><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></p>
     <label for="correo">Correo electrónico</label>
     <input id="correo" name="correo" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="tu@correo.com">
-    <label for="distrito">Distrito de Lima Metropolitana</label>
-    <select id="distrito" name="distrito" required>
-      <option value="">Selecciona tu distrito</option>
-      {% for z in zonas %}
-      <option value="{{ z.id }}">{{ z.nombre }}</option>
-      {% endfor %}
-    </select>
-    <p class="pub-hint">Por defecto <strong>no</strong> avisamos todo el distrito. Indica sector y/o urbanización, A.H. o cuadrante tal como suele publicarlo la fuente.</p>
-    <label for="sectores">Sectores de interés (números, separados por coma)</label>
-    <input id="sectores" name="sectores" type="text" placeholder="p. ej. 168, 212" maxlength="80">
-    <label for="areas">Áreas de interés (una por línea)</label>
-    <textarea id="areas" name="areas" rows="3" placeholder="Urb. Santa Aurelia&#10;A.H. El Amauta"></textarea>
-    <label class="pub-check">
-      <input type="checkbox" name="todo_distrito" value="on">
-      También quiero avisos de <strong>todo el distrito</strong> (potencial, no confirma tu vivienda)
-    </label>
+    {% include "publico/parcial_zonas.html" %}
     <fieldset class="pub-fieldset">
       <legend>Eventos</legend>
       <label class="pub-check"><input type="checkbox" name="alerta_nueva" value="on" checked> Interrupción nueva</label>
@@ -87,7 +72,7 @@
       <legend>Cuándo y cuántos avisos</legend>
       <label class="pub-check"><input type="checkbox" name="aviso_inmediato" value="on" checked> Enviar en cuanto se capture (~15 min)</label>
       <label class="pub-check"><input type="checkbox" name="silenciar_finde" value="on"> No avisar sábados ni domingos (hora Lima)</label>
-      <label class="pub-check"><input type="checkbox" name="resumen_diario" value="on"> Informe diario, también si no hay cortes</label>
+      <label class="pub-check"><input type="checkbox" name="resumen_diario" value="on"> Quiero informe periódico por correo</label>
       <div class="pub-filtros">
         <div>
           <label for="ventana_inicio">No antes de (opcional)</label>
@@ -110,6 +95,7 @@
         </div>
       </div>
     </fieldset>
+    {% include "publico/parcial_horas.html" %}
     <label class="pub-check">
       <input type="checkbox" name="consentimiento" value="on" required>
       Acepto el <a href="/privacidad">aviso de privacidad</a> y recibir avisos informativos en este correo.
@@ -119,6 +105,7 @@
   <h3>¿No llegó el correo?</h3>
   <p class="pub-hint">Revisa bandeja de entrada y spam. El remitente es el correo verificado en Brevo. Si no llega en unos minutos, usa «Reenviar confirmación» más abajo (hay un intervalo mínimo entre reenvíos).</p>
 </section>
+<script type="application/json" id="catalogo-zonas">{{ catalogo | tojson }}</script>
 
 <section class="pub-form" id="cuenta">
   <h2>Ya tengo cuenta</h2>

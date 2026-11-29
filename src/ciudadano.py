@@ -74,6 +74,7 @@ def registrar_publico(
     silenciar_finde: bool = False,
     formato_correo: str = "completo",
     max_avisos_dia: int = 8,
+    horas_informe: str | None = None,
     conexion,
 ) -> dict:
     if not consentimiento:
@@ -166,6 +167,9 @@ def registrar_publico(
         frecuencia = "diario" if resumen_diario else None
         formato = formato_correo if formato_correo in {"completo", "breve"} else "completo"
         tope = max(1, min(30, int(max_avisos_dia or 8)))
+        from src.catalogo import parsear_horas_informe
+
+        horas = ",".join(parsear_horas_informe(horas_informe) or (["07:00"] if resumen_diario else []))
         cursor.execute(
             """
             UPDATE usuarios SET
@@ -178,7 +182,8 @@ def registrar_publico(
               formato_correo = %s,
               max_avisos_dia = %s,
               resumen_frecuencia = COALESCE(%s, resumen_frecuencia),
-              informe_sin_cortes = COALESCE(%s, informe_sin_cortes)
+              informe_sin_cortes = COALESCE(%s, informe_sin_cortes),
+              horas_informe = COALESCE(NULLIF(%s, ''), horas_informe)
             WHERE id = %s
             """,
             (
@@ -192,6 +197,7 @@ def registrar_publico(
                 tope,
                 frecuencia,
                 True if resumen_diario else None,
+                horas or None,
                 usuario_id,
             ),
         )
@@ -298,7 +304,7 @@ def usuario_por_token_gestion(token: str, conexion) -> dict | None:
                    aviso_inmediato, ventana_inicio, ventana_fin,
                    resumen_frecuencia, informe_sin_cortes,
                    alerta_programada, alerta_imprevista, silenciar_finde,
-                   formato_correo, max_avisos_dia
+                   formato_correo, max_avisos_dia, horas_informe
             FROM usuarios WHERE id = %s AND activo
             """,
             (uid,),
@@ -355,6 +361,7 @@ def actualizar_prefs(usuario_id: int, cambios: dict, conexion) -> None:
                 "silenciar_finde",
                 "formato_correo",
                 "max_avisos_dia",
+                "horas_informe",
             )
         ):
             cursor.execute(
@@ -369,7 +376,8 @@ def actualizar_prefs(usuario_id: int, cambios: dict, conexion) -> None:
                     alerta_imprevista = COALESCE(%s, alerta_imprevista),
                     silenciar_finde = COALESCE(%s, silenciar_finde),
                     formato_correo = COALESCE(%s, formato_correo),
-                    max_avisos_dia = COALESCE(%s, max_avisos_dia)
+                    max_avisos_dia = COALESCE(%s, max_avisos_dia),
+                    horas_informe = COALESCE(%s, horas_informe)
                 WHERE id = %s
                 """,
                 (
@@ -383,6 +391,7 @@ def actualizar_prefs(usuario_id: int, cambios: dict, conexion) -> None:
                     cambios.get("silenciar_finde"),
                     cambios.get("formato_correo"),
                     cambios.get("max_avisos_dia"),
+                    cambios.get("horas_informe"),
                     usuario_id,
                 ),
             )
@@ -463,13 +472,33 @@ def enviar_correo_alta(resultado: dict) -> dict:
         return {**resultado, "correo_enviado": False, "smtp": False}
 
 
+def _piezas_formulario(valor) -> list[str]:
+    if valor is None:
+        return []
+    if isinstance(valor, (list, tuple)):
+        piezas = []
+        for item in valor:
+            piezas.extend(_piezas_formulario(item))
+        return piezas
+    texto = str(valor).replace(";", ",").replace("\r", "\n")
+    piezas = []
+    vistos = set()
+    for linea in texto.split("\n"):
+        for crudo in linea.split(","):
+            pieza = crudo.strip()
+            if pieza and pieza.lower() not in vistos:
+                vistos.add(pieza.lower())
+                piezas.append(pieza)
+    return piezas
+
+
 def construir_zonas_formulario(
     conexion,
     *,
     distrito_id: str,
     todo_distrito: bool,
-    sectores: str,
-    areas: str,
+    sectores: str | list | None,
+    areas: str | list | None,
 ) -> list[dict]:
     zonas: list[dict] = []
     padre = None
@@ -485,15 +514,9 @@ def construir_zonas_formulario(
         padre = fila["nombre_normalizado"]
         if todo_distrito:
             zonas.append({"zona_id": int(fila["id"])})
-    for crudo in (sectores or "").replace(";", ",").split(","):
-        pieza = crudo.strip()
-        if not pieza:
-            continue
+    for pieza in _piezas_formulario(sectores):
         zonas.append({"tipo": "SECTOR", "nombre": pieza, "distrito_padre": padre})
-    for linea in (areas or "").splitlines():
-        pieza = linea.strip()
-        if not pieza:
-            continue
+    for pieza in _piezas_formulario(areas):
         zonas.append({"tipo": "AREA", "nombre": pieza, "distrito_padre": padre})
     return zonas
 
@@ -553,6 +576,50 @@ def cortes_de_interes(usuario_id: int, conexion, limite: int = 80) -> dict:
         "total": len(coincidentes),
         "sin_cortes": len(coincidentes) == 0,
     }
+
+
+def enviar_informe_ahora(usuario_id: int, conexion, *, minutos_espera: int = 15) -> dict:
+    """Envía por correo el informe de coincidencias actuales. No inventa cortes."""
+    from datetime import datetime, timezone
+
+    from src.tokens import enlace_baja, enlace_gestion
+    from src.plantillas_correo import resumen as plantilla_resumen
+    from src.url_publica import url_base
+
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            """
+            SELECT id, correo, correo_confirmado, activo, pausado, ultimo_informe_manual_en
+            FROM usuarios WHERE id = %s
+            """,
+            (usuario_id,),
+        )
+        usuario = cursor.fetchone()
+    if not usuario or not usuario["activo"] or not usuario["correo_confirmado"]:
+        raise ValueError("La cuenta no está activa o confirmada.")
+    ultimo = usuario.get("ultimo_informe_manual_en")
+    if ultimo:
+        if ultimo.tzinfo is None:
+            ultimo = ultimo.replace(tzinfo=timezone.utc)
+        delta = (datetime.now(timezone.utc) - ultimo).total_seconds()
+        if delta < minutos_espera * 60:
+            resto = int(minutos_espera - delta / 60) + 1
+            raise ValueError(f"Espera {resto} minuto(s) antes de pedir otro informe por correo.")
+    informe = cortes_de_interes(usuario_id, conexion)
+    nombres = [z["nombre"] for z in informe["zonas"]]
+    asunto, texto, html = plantilla_resumen(
+        nombres,
+        informe["filas"],
+        enlace_gestion(url_base(), usuario_id),
+        enlace_baja(url_base(), usuario_id),
+    )
+    _enviar_transaccional(usuario["correo"], asunto, texto, html)
+    with conexion.cursor() as cursor:
+        cursor.execute(
+            "UPDATE usuarios SET ultimo_informe_manual_en = NOW() WHERE id = %s",
+            (usuario_id,),
+        )
+    return {"ok": True, "coincidencias": informe["total"]}
 
 
 def pedir_acceso(correo: str, conexion) -> dict:

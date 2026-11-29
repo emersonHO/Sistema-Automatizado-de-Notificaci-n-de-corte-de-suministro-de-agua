@@ -69,7 +69,7 @@ body {
   max-width: 18ch;
 }
 .pub-hero p { max-width: 42rem; color: var(--muted); margin: 0 0 1rem; }
-.pub-cta { display: flex; flex-wrap: wrap; gap: .7rem; }
+.pub-cta { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
 .pub-stats {
   display: grid;
   gap: 1rem;
@@ -220,6 +220,23 @@ textarea, input[type=email], select, input[type=text], input[type=password], inp
 .pub-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--cyan)); }
 .pub-barra-n { text-align: right; font-weight: 650; }
 .pub-grafana { width: 100%; min-height: 480px; border: 1px solid var(--line); border-radius: .8rem; }
+.pub-picker { margin: .4rem 0 1rem; }
+.pub-picker-cols { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+.pub-picker-tit { font-weight: 650; margin: .6rem 0 .35rem; color: var(--teal); }
+.pub-chips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.4rem; margin-bottom: .6rem; }
+.pub-chip-opt {
+  display: inline-flex; align-items: center; gap: .35rem;
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: .25rem .7rem; font-size: .86rem; cursor: pointer;
+}
+.pub-chip-opt:has(input:checked) { border-color: var(--teal); background: #e7f4f6; }
+.pub-chip-opt input { margin: 0; }
+.pub-inline-form { display: inline; }
+.pub-fieldset { border: 1px solid var(--line); border-radius: .8rem; padding: .8rem 1rem 1rem; margin: 1rem 0; }
+.pub-fieldset legend { font-weight: 650; padding: 0 .35rem; }
+@media (max-width: 720px) {
+  .pub-picker-cols { grid-template-columns: 1fr; }
+}
 @media (max-width: 720px) {
   .pub-stats { grid-template-columns: 1fr; }
   .pub-hero h1 { max-width: none; }
